@@ -66,9 +66,9 @@ footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
 </header>
 <nav class="filtri" aria-label="Filtri"><div class="largo" id="filtri"></div></nav>
 <main class="largo" id="elenco"></main>
-<footer class="largo">Orari calcolati per il centro Italia, col cielo già buio e il soggetto oltre 30 gradi sull'orizzonte. Non tengono conto della Luna.</footer>
+<footer class="largo">Orari calcolati per Firenze: da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Non tengono conto della Luna.</footer>
 <script>
-const TIPI=['Galassie','Nebulose','Ammassi','Altri'], LAT=42, LON=12.5, ALTEZZA=30, RAD=Math.PI/180;
+const TIPI=['Galassie','Nebulose','Ammassi','Altri'], LAT=43.77, LON=11.25, /* Firenze */ ALTEZZA=30, RAD=Math.PI/180;
 const stato={tipo:'',stasera:false,daFinire:false,cerca:''};
 let soggetti=[], buio=[];
 const $=s=>document.querySelector(s);
@@ -142,12 +142,12 @@ function mappa(){
 function filtri(){
   const f=$('#filtri');f.replaceChildren();
   const b=(testo,attivo,fa)=>{const e=el('button','',testo);e.type='button';e.setAttribute('aria-pressed',attivo);e.onclick=()=>{fa();filtri();elenco();mostra();[...f.querySelectorAll('button')].find(x=>x.textContent===testo)?.focus({preventScroll:true});};f.append(e);};
-  b('Tutti',!stato.tipo,()=>stato.tipo='');
-  for(const t of TIPI)if(soggetti.some(s=>s.tipo===t))b(t,stato.tipo===t,()=>stato.tipo=t);
+  b('Tutti',!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.cerca,()=>Object.assign(stato,{tipo:'',stasera:false,daFinire:false,cerca:''}));
+  for(const t of TIPI)if(soggetti.some(s=>s.tipo===t))b(t,stato.tipo===t,()=>stato.tipo=stato.tipo===t?'':t);
   f.append(el('span','stacco'));
-  if(soggetti.some(s=>s.cielo))b('Alti stanotte',stato.stasera,()=>stato.stasera=!stato.stasera);
+  if(soggetti.some(s=>s.cielo))b('Visibili stanotte',stato.stasera,()=>stato.stasera=!stato.stasera);
   if(soggetti.some(s=>s.obiettivo))b('Da finire',stato.daFinire,()=>stato.daFinire=!stato.daFinire);
-  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;elenco();};f.append(c);
+  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;f.querySelector('button').setAttribute('aria-pressed',!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.cerca);elenco();};f.append(c);
   const e=el('p');e.id='esito';e.setAttribute('role','status');f.append(e);}
 function mostra(){ // dopo un filtro porta le schede in vista
   if($('#elenco').getBoundingClientRect().top>innerHeight*.4)$('.filtri').scrollIntoView({block:'start'});}
@@ -173,7 +173,7 @@ function elenco(){
   if(stato.stasera)v.sort((a,b)=>a.stasera[0]-b.stasera[0]||a.manca-b.manca); // chi si alza prima
   for(const s of soggetti)s.punto?.classList.toggle('fuori',!v.includes(s));
   const tolti=soggetti.length-v.length;
-  $('#esito').textContent=(tolti?`${v.length} soggetti su ${soggetti.length}`:`Tutti i ${soggetti.length} soggetti`)+(stato.stasera?', in ordine di orario di stanotte.':', prima i più vicini all\'obiettivo.');
+  $('#esito').textContent=(tolti?`${v.length} soggetti su ${soggetti.length}`:`Tutti i ${soggetti.length} soggetti`)+(stato.stasera?', visibili stanotte da Firenze, in ordine di orario.':', prima i più vicini all\'obiettivo.');
   for(const t of TIPI){const g=v.filter(s=>s.tipo===t);if(!g.length)continue;
     const z=el('section');z.style.setProperty('--c',`var(--${t.toLowerCase()})`);
     const griglia=el('div','griglia');griglia.append(...g.map(scheda));
