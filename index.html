@@ -61,10 +61,17 @@ dt{color:var(--tenue)}dd{margin:0;text-align:right}
 .luna-buia{fill:#22315f;stroke:var(--linea);stroke-width:1.5}
 .luna-chiara{fill:#f4f1e4}
 .notti{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(14,minmax(82px,1fr));min-width:1148px}
-.notti li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-top:2px solid var(--linea)}
+.notti li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;white-space:nowrap;border-top:2px solid var(--linea)}
 .notti .ottima{border-top-color:var(--testo);background:var(--scheda)}
 .notti strong{margin-top:4px;font-weight:500}
 .notti .ottima strong{font-weight:700}
+.nuvole{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(52px,1fr);max-width:900px}
+.nuvole li{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:6px;border-bottom:3px solid transparent;font-size:.95rem}
+.nuvole .con-luna{border-bottom-color:#f4f1e4}
+.colonna{height:56px;width:20px;display:flex;align-items:flex-end;border-bottom:1px solid var(--linea)}
+.colonna i{display:block;width:100%;background:#8fa3d8;border-radius:4px 4px 0 0}
+.scorri+.nota{margin-bottom:18px}
+a{color:inherit}
 .quando,.quanto{color:var(--tenue);font-size:.95rem}
 #dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
 .cliccabile{cursor:pointer}
@@ -104,7 +111,7 @@ footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
 </header>
 <nav class="filtri" aria-label="Filtri"><div class="largo" id="filtri"></div></nav>
 <main class="largo" id="elenco"></main>
-<footer class="largo">Gli orari dicono da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Gli orari delle schede non tengono conto della Luna, delle nuvole e di case o alberi. Posizioni dei suggerimenti dal catalogo OpenNGC.</footer>
+<footer class="largo">Gli orari dicono da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Gli orari delle schede non tengono conto della Luna, delle nuvole e di case o alberi. Posizioni dei suggerimenti dal catalogo OpenNGC. Meteo di <a href="https://open-meteo.com/">Open-Meteo.com</a>, licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it">CC BY 4.0</a>: per averlo, la pagina gli manda la posizione arrotondata a circa 10 km.</footer>
 <dialog id="curva" aria-label="Curva dell'altezza"></dialog>
 <script>
 const TIPI=['Galassie','Nebulose','Ammassi','Altri'], ABITUALE={lat:43.8,lon:11.3}, ALTEZZA=30, RAD=Math.PI/180;
@@ -180,12 +187,38 @@ function luna(t){ // ascensione retta e declinazione, formula breve dell'Astrono
 const lunaSu=t=>{const h=altezza(...luna(t),t);return h-.95*Math.cos(h*RAD)>-.83;}; // con parallasse e rifrazione
 const distanza=(a,b)=>{const [x,y,z,w]=[...a,...b].map(v=>v*RAD);return Math.acos(Math.max(-1,Math.min(1,Math.sin(y)*Math.sin(w)+Math.cos(y)*Math.cos(w)*Math.cos(x-z))))/RAD;};
 function fase(t){const m=luna(t),s=sole(t);return {luce:(1-Math.cos(distanza(m,s)*RAD))/2,cresce:(m[0]-s[0]+720)%360<180};}
-function serata(quando){ // quanto buio c'è, e quanto senza Luna
-  const b=notteBuia(quando),r={buio:b,giorno:new Date(quando-(new Date(quando).getHours()<12?432e5:0)),...fase(b.length?b[b.length>>1]:quando)};
-  let run=[];r.libera=[];for(const t of b){if(lunaSu(t))run=[];else{run.push(t);if(run.length>r.libera.length)r.libera=[...run];}}
-  const quota=b.length?r.libera.length/b.length:0;
-  r.voto=!b.length?'Niente buio':r.luce<=.2||quota>=.85?'Ottima':r.libera.length>=18||quota>=.5?'Buona':'Luna forte';return r;}
-function notteBuia(adesso){ // la notte in corso, oppure la prossima: istanti ogni 10 minuti
+/* meteo: previsioni orarie di Open-Meteo; la posizione parte arrotondata a circa 10 km */
+let meteo=null;
+const zona=()=>luogo.lat.toFixed(1)+','+luogo.lon.toFixed(1);
+async function caricaMeteo(){
+  const k=zona(),fresco=m=>m&&m.k===k&&m.h&&Date.now()-m.t<18e5;if(fresco(meteo))return;
+  let m=null;try{m=JSON.parse(localStorage.getItem('meteo'));}catch{}
+  if(!fresco(m)){
+    const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),12000);
+    try{const [lat,lon]=k.split(','),r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=cloud_cover,temperature_2m,dew_point_2m,wind_speed_10m&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT`,{signal:stop.signal});
+      if(!r.ok)throw 0;const h=(await r.json()).hourly;if(!h?.time?.length)throw 0;m={k,t:Date.now(),h};try{localStorage.setItem('meteo',JSON.stringify(m));}catch{}}
+    catch{m={k,t:0,errore:true};}
+    clearTimeout(timer);}
+  if(k===zona()){meteo=m;stanotte();}}
+function tempo(t){ // il meteo dell'ora più vicina, o null
+  const h=meteo?.k===zona()&&meteo.h;if(!h)return null;const i=Math.round((t/1000-h.time[0])/3600);
+  return h.cloud_cover[i]==null?null:{nuvole:h.cloud_cover[i],gradi:h.temperature_2m[i],rugiada:h.dew_point_2m[i],vento:h.wind_speed_10m[i]};}
+const SERENO=30; // percentuale di nuvole sotto cui si fotografa bene
+function corsa(b,va){let run=[],m=[];for(const t of b){if(va(t)){run.push(t);if(run.length>m.length)m=[...run];}else run=[];}return m;}
+function serata(quando,oggi){ // le ore di buio, quelle serene e quelle anche senza Luna
+  let b=notteBuia(quando);
+  if(oggi){const resto=b.filter(t=>t>Date.now()-6e5);if(resto.length)b=resto;} // a notte iniziata conta quello che resta
+  const r={buio:b,giorno:new Date(quando-(new Date(quando).getHours()<12?432e5:0)),...fase(b.length?b[b.length>>1]:quando)};
+  r.noto=b.length>0&&b.every(t=>tempo(t));r.sereno=t=>!r.noto||tempo(t).nuvole<=SERENO;
+  r.serene=corsa(b,r.sereno);r.libera=corsa(b,t=>r.sereno(t)&&!lunaSu(t));r.utile=r.luce<=.2?r.serene:r.libera;
+  if(r.noto)r.nuvole=Math.round(b.reduce((n,t)=>n+tempo(t).nuvole,0)/b.length);
+  const q=x=>x.length/b.length,due=Math.min(12,b.length*.5);
+  r.voto=!b.length?'Niente buio':r.noto&&r.serene.length<due?'Nuvole':q(r.serene)>=.85&&q(r.utile)>=.85?'Ottima':r.utile.length>=18||q(r.utile)>=.5?'Buona':r.utile.length>=due?'Discreta':'Luna forte';
+  return r;}
+function momento(){ // adesso; ma se la notte è finita, o quasi, si guarda già alla prossima
+  const n=Date.now(),d=new Date(n);if(d.getHours()>=12)return n;
+  const b=notteBuia(n);if(b.length&&b[b.length-1]-n>=72e5)return n;d.setHours(13,0,0,0);return +d;}
+function notteBuia(adesso){ // la notte a cui appartiene l'istante: ogni 10 minuti
   const mezzogiorno=new Date(adesso-12*36e5*(new Date(adesso).getHours()<12?1:0));mezzogiorno.setHours(12,0,0,0);
   const r=[];for(let i=0;i<144;i++){const t=+mezzogiorno+i*6e5;if(altezza(...sole(t),t)<-12)r.push(t);}return r;}
 function culmine(s){ // il punto più alto col buio
@@ -197,7 +230,7 @@ function finestra(s){
   return migliore.length>=6?[migliore[0],migliore[migliore.length-1]]:false;}
 
 function calcola(){ // tutto quello che dipende da dove e quando
-  buio=notteBuia(Date.now());
+  buio=notteBuia(momento());
   for(const s of [...soggetti,...IDEE]){s.stasera=finestra(s);s.alto=culmine(s);}
   idee=IDEE.filter(i=>i.stasera&&!soggetti.some(s=>s.sigla===i.sigla||(s.cielo&&distanza(s.cielo,i.cielo)<.7)))
     .sort((a,b)=>b.voto-a.voto||(b.stasera[1]-b.stasera[0])-(a.stasera[1]-a.stasera[0]));}
@@ -251,22 +284,42 @@ function disegnaLuna(f,r){ // la parte in luce, come si vede da qui
   const g=svg('svg',{viewBox:'-51 -51 102 102',width:r,height:r,'aria-hidden':'true'}),x=50*Math.abs(1-2*f.luce),destra=f.cresce===(luogo.lat>=0);
   g.append(svg('circle',{r:50,class:'luna-buia'}),svg('path',{class:'luna-chiara',transform:destra?'':'scale(-1 1)',d:`M0 -50A50 50 0 0 1 0 50A${x} 50 0 0 ${f.luce>.5?1:0} 0 -50Z`}));return g;}
 const nomeFase=f=>f.luce<.02?'Luna nuova':f.luce>.98?'Luna piena':`Luna ${f.cresce?'crescente':'calante'}, illuminata ${(n=>/^(1|11|8|8\d)$/.test(n)?`all'${n}`:`al ${n}`)(Math.round(f.luce*100))}%`;
+const quandoE=x=>x.giorno.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+function tratto(u,b){const i=u[0]===b[0],f=u[u.length-1]===b[b.length-1];return i&&f?'':i?` fino alle ${orario(u[u.length-1])}`:f?` dalle ${orario(u[0])}`:` dalle ${orario(u[0])} alle ${orario(u[u.length-1])}`;}
 function stanotte(){
-  const adesso=Date.now(),notti=Array.from({length:30},(_,i)=>serata(adesso+i*864e5)),n=notti[0],d=$('#stanotte'),b=n.buio,l=n.libera;
-  const ultimo=b[b.length-1],finePrima=l.length&&l[0]===b[0]&&l[l.length-1]!==ultimo,poi=l.length&&l[l.length-1]===ultimo&&l[0]!==b[0];
+  const adesso=momento(),notti=Array.from({length:30},(_,i)=>serata(adesso+i*864e5,!i)),n=notti[0],d=$('#stanotte'),b=n.buio,u=n.utile,ultimo=b[b.length-1];
   let titolo,testo;
   if(n.voto==='Niente buio'){titolo='Stanotte non fa buio del tutto';testo='In questo posto e in questo periodo il Sole resta troppo vicino all\'orizzonte.';}
-  else if(n.voto==='Ottima'){titolo='Ottima serata per fotografare';testo=(l.length===b.length?'Niente Luna per tutta la notte buia':n.luce<=.2?'La Luna è sottile e disturba poco':'La Luna resta quasi sempre sotto l\'orizzonte')+`, dalle ${orario(b[0])} alle ${orario(ultimo)}. Va bene qualsiasi soggetto.`;}
-  else if(n.voto==='Buona'){titolo=finePrima?`Buona serata fino alle ${orario(l[l.length-1])}`:`Buona serata dalle ${orario(l[0])}`;
-    testo=finePrima?'Poi sorge la Luna. Comincia da galassie e ammassi, e dopo passa alle nebulose col filtro Duo-Band.':poi?'Prima c\'è la Luna. Comincia dalle nebulose col filtro Duo-Band, poi passa a galassie e ammassi.':`Cielo senza Luna fino alle ${orario(l[l.length-1])}: in quelle ore vanno bene galassie e ammassi.`;}
-  else{titolo='Serata con molta Luna';testo='La Luna schiarisce il cielo per quasi tutta la notte. Punta sulle nebulose col filtro Duo-Band e lascia galassie e ammassi a un\'altra sera.';}
-  if(n.voto!=='Ottima'){const o=notti.find(x=>x.voto==='Ottima');if(o)testo+=` Prossima serata ottima: ${o.giorno.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}.`;}
-  const tx=el('div');tx.append(el('h2','',titolo),el('p','',testo),el('p','nota',`${nomeFase(n)}. Il giudizio guarda solo la Luna, non le nuvole.`));
-  const su=el('div','serata');su.append(disegnaLuna(n,92),tx);
+  else if(n.voto==='Nuvole'){titolo='Stanotte troppe nuvole';testo=`In media coprono il ${n.nuvole}% del cielo nelle ore di buio: conviene rimandare.`;}
+  else if(n.voto==='Ottima'){titolo='Ottima serata per fotografare';
+    testo=(n.noto?'Cielo sereno. ':'')+(!b.some(lunaSu)?'Niente Luna per tutta la notte buia':n.luce<=.2?'La Luna è sottile e disturba poco':'La Luna resta quasi sempre sotto l\'orizzonte')+`, dalle ${orario(b[0])} alle ${orario(ultimo)}. Va bene qualsiasi soggetto.`;}
+  else if(n.voto==='Luna forte'){titolo='Serata con molta Luna';const s=n.noto?tratto(n.serene,b):'';
+    testo=(n.noto?`Cielo sereno${s||' per tutta la notte'}, ma con la Luna in cielo. `:'La Luna schiarisce il cielo per quasi tutta la notte. ')+'Punta sulle nebulose col filtro Duo-Band e lascia galassie e ammassi a un\'altra sera.';}
+  else{
+    titolo=(n.voto==='Buona'?'Buona serata':'Serata discreta')+tratto(u,b);
+    const prima=u[0]!==b[0]&&b[b.indexOf(u[0])-1],dopo=u[u.length-1]!==ultimo&&b[b.indexOf(u[u.length-1])+1],conLuna=[prima,dopo].some(t=>t&&n.sereno(t));
+    testo=(prima&&dopo&&!n.sereno(prima)&&!n.sereno(dopo)?['Prima e dopo ci sono le nuvole.']:[prima&&(n.sereno(prima)?'Prima c\'è la Luna.':'Prima ci sono le nuvole.'),dopo&&(n.sereno(dopo)?'Poi sorge la Luna.':'Poi arrivano le nuvole.')]).filter(Boolean).join(' ')
+      +' In quelle ore va bene qualsiasi soggetto, anche galassie e ammassi.'+(conLuna?' Con la Luna in cielo passa alle nebulose col filtro Duo-Band.':'');testo=testo.trim();}
+  if(n.voto!=='Ottima'){const voti=n.voto==='Buona'?['Ottima']:['Ottima','Buona'],x=notti.find((y,i)=>i&&voti.includes(y.voto));
+    if(x){const w=x.voto.toLowerCase();testo+=x.noto||!n.noto?` Prossima serata ${w}: ${quandoE(x)}.`:` Nuvole permettendo, la prossima serata ${w} è ${quandoE(x)}.`;}}
+  let aria='';
+  if(n.noto){const w=b.map(tempo),min=f=>Math.min(...w.map(f));
+    aria=` Minima ${Math.round(min(x=>x.gradi))}°, vento fino a ${Math.round(-min(x=>-x.vento))} km/h.`+(min(x=>x.gradi-x.rugiada)<=2?' Aria umida: possibile condensa sulla lente.':'');}
+  else if(b.length)aria=meteo?.k===zona()&&meteo.errore?' Meteo non disponibile adesso: il giudizio guarda solo la Luna.':' Sto leggendo il meteo.';
+  const tx=el('div');tx.append(el('h2','',titolo),el('p','',testo),el('p','nota',`${nomeFase(n)}.${aria}`));
+  const su=el('div','serata');su.append(disegnaLuna(n,92),tx);d.replaceChildren(su);
+  const scorri=(ol,nota)=>{const sc=el('div','scorri');sc.append(ol);d.append(sc,nota);};
+  if(n.noto){
+    const ol=el('ol','nuvole');ol.setAttribute('aria-label','Nuvole di stanotte, ora per ora');
+    for(let t=Math.ceil(b[0]/36e5)*36e5;t<=ultimo;t+=36e5){const w=tempo(t),li=el('li',lunaSu(t)?'con-luna':''),col=el('span','colonna'),i=el('i');i.style.height=Math.max(2,w.nuvole)+'%';col.append(i);
+      li.append(el('span','',w.nuvole+'%'),col,el('span','quando',orario(t)));li.title=`${orario(t)}: nuvole ${w.nuvole}%, ${Math.round(w.gradi)}°${lunaSu(t)?', Luna in cielo':''}`;ol.append(li);}
+    const f=el('p','nota','Nuvole ora per ora. La riga chiara sotto segna le ore con la Luna in cielo. '),a=el('a','','Dati meteo di Open-Meteo.com');a.href='https://open-meteo.com/';f.append(a);
+    scorri(ol,f);}
   const ol=el('ol','notti');ol.setAttribute('aria-label','Le prossime 14 notti');
-  notti.slice(0,14).forEach((x,i)=>{const li=el('li',x.voto==='Ottima'?'ottima':'');li.append(el('span','quando',i?x.giorno.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}):'stanotte'),disegnaLuna(x,34),el('strong','',x.voto),el('span','quanto',x.libera.length?ore(x.libera.length*600):'0h'));
+  notti.slice(0,14).forEach((x,i)=>{const li=el('li',x.voto==='Ottima'?'ottima':'');li.append(el('span','quando',i?x.giorno.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}):'stanotte'),disegnaLuna(x,34),el('strong','',x.voto),el('span','quanto',x.utile?.length?ore(x.utile.length*600):'0h'));
+    if(notti[0].noto)li.append(el('span','quanto',x.noto?`nuvole ${x.nuvole}%`:'solo Luna'));
     li.title=nomeFase(x);ol.append(li);});
-  const sc=el('div','scorri');sc.append(ol);d.replaceChildren(su,sc,el('p','nota','Sotto ogni notte, le ore di buio senza Luna.'));}
+  scorri(ol,el('p','nota',n.noto?'Sotto ogni notte, le ore buone di fila: buio, poche nuvole e niente Luna forte. Oltre i 7 giorni il meteo non è affidabile e conta solo la Luna.':'Sotto ogni notte, le ore di buio senza Luna forte.'));}
 function dove(testo){
   const d=$('#dove');d.replaceChildren(el('span','',testo||(luogo===ABITUALE?'Orari e gradi calcolati per la posizione abituale.':`Orari e gradi calcolati per la tua posizione, presa il ${new Date(luogo.t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`)));
   const b=(t,fa)=>{const e=el('button','',t);e.type='button';e.onclick=fa;d.append(e);};
@@ -278,7 +331,7 @@ function trova(chiesto){ // la posizione resta in questo browser
   navigator.geolocation.getCurrentPosition(p=>{luogo={lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2),t:Date.now()};
     try{localStorage.setItem('luogo',JSON.stringify(luogo));}catch{}tutto();},
     e=>{if(chiesto)dove(e.code===1?'Il browser non ha il permesso di leggere la posizione: attivalo dalle impostazioni del sito.':'Posizione non trovata. Riprova.');},{timeout:15000,maximumAge:6e5});}
-function tutto(){calcola();stanotte();mappa();dove();filtri();elenco();}
+function tutto(){calcola();stanotte();caricaMeteo();mappa();dove();filtri();elenco();}
 
 const libero=()=>!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.idee&&!stato.cerca;
 function filtri(){
@@ -319,7 +372,7 @@ function scheda(s){
 
 /* curva dell'altezza nella notte */
 function curva(s){
-  const d=$('#curva'),mz=new Date(Date.now()-(new Date().getHours()<12?864e5:0));mz.setHours(12,0,0,0);
+  const d=$('#curva'),mz=new Date(momento()-(new Date(momento()).getHours()<12?864e5:0));mz.setHours(12,0,0,0);
   let pt=[];for(let i=0;i<=288;i++){const t=+mz+i*3e5;if(altezza(...sole(t),t)<0)pt.push({t,h:altezza(...s.cielo,t)});}
   if(pt.length<12)pt=Array.from({length:289},(_,i)=>{const t=+mz+i*3e5;return{t,h:altezza(...s.cielo,t)};});
   const stretto=innerWidth<600,L=stretto?400:720,A=stretto?300:330,sx=44,dx=14,su=16,giu=34,t0=pt[0].t,t1=pt[pt.length-1].t,x=t=>sx+(t-t0)/(t1-t0)*(L-sx-dx),y=h=>su+(90-Math.max(0,h))/90*(A-su-giu);
