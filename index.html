@@ -48,7 +48,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <label class="text-light">Target:</label>
           <select id="targetFilter" class="form-select form-select-sm bg-dark text-light" style="min-width:180px"></select>
-          <span id="lastUpdated" class="badge text-bg-dark border">Ultimo aggiornamento: —</span>
+          <span id="lastUpdated" class="badge text-bg-dark border">Ultima notte di scatto: —</span>
           <button id="btnRefresh" class="btn btn-sm btn-outline-light">Aggiorna</button>
         </div>
       </div>
@@ -155,7 +155,7 @@
         return await res.json();
       }
 
-      function updateLastUpdated(ts){const el=qs('#lastUpdated');if(!ts){el.textContent='Ultimo aggiornamento: —';return;}try{if(/^\d{4}-\d{2}-\d{2}$/.test(ts)){const [y,m,d]=ts.split('-').map(Number);const date=new Date(y,m-1,d);el.textContent=`Ultimo aggiornamento: ${date.toLocaleDateString('it-IT')}`;}else{const d=new Date(ts);el.textContent=`Ultimo aggiornamento: ${d.toLocaleString('it-IT')}`;}}catch{el.textContent=`Ultimo aggiornamento: ${ts}`;}}
+      function updateLastUpdated(ts){const el=qs('#lastUpdated');if(!ts){el.textContent='Ultima notte di scatto: —';return;}try{if(/^\d{4}-\d{2}-\d{2}$/.test(ts)){const [y,m,d]=ts.split('-').map(Number);const date=new Date(y,m-1,d);el.textContent=`Ultima notte di scatto: ${date.toLocaleDateString('it-IT')}`;}else{const d=new Date(ts);el.textContent=`Ultima notte di scatto: ${d.toLocaleString('it-IT')}`;}}catch{el.textContent=`Ultima notte di scatto: ${ts}`;}}
 
       function render({lastUpdated,targets}){
         updateLastUpdated(lastUpdated);
