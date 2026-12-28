@@ -54,6 +54,31 @@ article h3{font-size:1.4rem;font-weight:600}
 dl{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--linea);display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
 dt{color:var(--tenue)}dd{margin:0;text-align:right}
 .vuoto{padding:48px 0;color:var(--tenue)}
+#dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.cliccabile{cursor:pointer}
+.cliccabile:hover{background:#1e3266}
+.idea{margin:10px 0 0}
+.apri{margin-top:14px;align-self:flex-start}
+article dl{margin-bottom:auto}
+dialog{border:1px solid var(--linea);border-radius:8px;background:var(--alto);color:var(--testo);padding:20px 22px;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(5,9,22,.75)}
+.cima{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+dialog h2{font-size:1.75rem;font-weight:600}
+.lettura{min-height:3em;margin:12px 0 4px}
+.lettura strong{font-size:1.3rem}
+dialog svg{display:block;width:100%;height:auto;touch-action:pan-y}
+dialog svg text{font:400 14px "Alegreya Sans","Segoe UI",sans-serif;fill:var(--tenue)}
+dialog svg .alone{paint-order:stroke;stroke:var(--notte);stroke-width:4px}
+.buio{fill:var(--notte)}
+.griglia-l{stroke:var(--linea);stroke-width:1}
+.soglia{stroke:var(--tenue);stroke-width:1.5;stroke-dasharray:6 4}
+.adesso,.mirino{stroke:var(--testo);stroke-width:1}
+.traccia{fill:none;stroke:var(--c);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.punto{fill:var(--c);stroke:var(--notte);stroke-width:2}
+summary{cursor:pointer;margin-top:12px}
+table{border-collapse:collapse;margin-top:8px}
+th,td{text-align:left;padding:3px 26px 3px 0;border-bottom:1px solid var(--linea)}
+@media(max-width:600px){dialog{padding:16px 14px}dialog svg text{font-size:15px}}
 footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
 @media(max-width:600px){.stacco{display:none}.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -62,36 +87,94 @@ footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
 <body>
 <header>
   <div class="largo testata"><h1>Libreria astrofotografia</h1><p class="riassunto" id="riassunto">Carico la libreria.</p></div>
-  <div class="largo"><div class="scorri" id="cielo"></div><p class="nota" id="nota"></p></div>
+  <div class="largo"><div class="scorri" id="cielo"></div><p class="nota" id="nota"></p><div class="nota" id="dove"></div></div>
 </header>
 <nav class="filtri" aria-label="Filtri"><div class="largo" id="filtri"></div></nav>
 <main class="largo" id="elenco"></main>
-<footer class="largo">Orari calcolati per Firenze: da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Non tengono conto della Luna.</footer>
+<footer class="largo">Gli orari dicono da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Non tengono conto della Luna, delle nuvole e di case o alberi. Posizioni dei suggerimenti dal catalogo OpenNGC.</footer>
+<dialog id="curva" aria-label="Curva dell'altezza"></dialog>
 <script>
-const TIPI=['Galassie','Nebulose','Ammassi','Altri'], LAT=43.77, LON=11.25, /* Firenze */ ALTEZZA=30, RAD=Math.PI/180;
-const stato={tipo:'',stasera:false,daFinire:false,cerca:''};
-let soggetti=[], buio=[];
+const TIPI=['Galassie','Nebulose','Ammassi','Altri'], ABITUALE={lat:43.8,lon:11.3}, ALTEZZA=30, RAD=Math.PI/180;
+const IDEE=[
+["M 1", "Nebulosa Granchio", "Nebulose", 83.63, 22.01, 8.0, "Duo-Band", 1, "Il resto di una stella esplosa nel 1054. Piccola: nell'inquadratura resta un batuffolo."],
+["NGC 2264", "Nebulosa Cono", "Nebulose", 100.24, 9.89, 60.0, "Duo-Band", 3, "Nebulosa ampia con dentro l'ammasso Albero di Natale. Riempie bene l'inquadratura."],
+["NGC 1499", "Nebulosa California", "Nebulose", 60.81, 36.37, 160.0, "Duo-Band", 3, "Una delle più adatte al Dwarf: lunga quasi quanto l'inquadratura."],
+["IC 405", "Nebulosa Stella Fiammeggiante", "Nebulose", 79.12, 34.36, 50.0, "Duo-Band", 3, "Grande e ricca di filamenti, in Auriga."],
+["IC 410", "Nebulosa Girini", "Nebulose", 80.67, 33.37, 40.0, "Duo-Band", 2, "Vicina alla Stella Fiammeggiante, con un ammasso al centro."],
+["IC 1848", "Nebulosa Anima", "Nebulose", 42.79, 60.4, 100.0, "Duo-Band", 3, "La compagna della Cuore, che hai già ripreso."],
+["NGC 2174", "Nebulosa Testa di Scimmia", "Nebulose", 92.35, 20.66, 40.0, "Duo-Band", 3, "Brillante e della misura giusta, vicino ai Gemelli."],
+["M 78", "Nebulosa M 78", "Nebulose", 86.69, 0.08, 8.0, "Astro", 1, "Nebulosa azzurra per riflessione, vicino a Orione. Vuole cielo scuro."],
+["NGC 7635", "Nebulosa Bolla", "Nebulose", 350.19, 61.21, 15.0, "Duo-Band", 2, "La bolla è minuta, ma intorno c'è molta nebulosa e un ammasso."],
+["IC 1396", "Nebulosa Proboscide di Elefante", "Nebulose", 324.74, 57.49, 170.0, "Duo-Band", 3, "Enorme: riempie tutta l'inquadratura. Servono molte ore."],
+["C 19", "Nebulosa Bozzolo", "Nebulose", 328.37, 47.27, 10.0, "Duo-Band", 2, "Piccola, in fondo a una lunga nube scura."],
+["NGC 2359", "Nebulosa Elmo di Thor", "Nebulose", 109.63, -13.23, 10.0, "Duo-Band", 2, "Forma curiosa, ma resta bassa sull'orizzonte."],
+["M 97", "Nebulosa Gufo", "Nebulose", 168.7, 55.02, 3.58, "Duo-Band", 1, "Molto piccola, con la galassia M 108 nella stessa inquadratura."],
+["M 27", "Nebulosa Manubrio", "Nebulose", 299.9, 22.72, 6.7, "Duo-Band", 3, "Luminosa e facile: bastano poche ore."],
+["NGC 7023", "Nebulosa Iris", "Nebulose", 315.4, 68.17, 18.0, "Astro", 2, "Azzurra, fra nubi di polvere. Vuole cielo scuro."],
+["NGC 7822", "Nebulosa NGC 7822", "Nebulose", 0.9, 67.16, 100.0, "Duo-Band", 2, "Grande e poco fotografata, alta quasi tutto l'anno."],
+["IC 1318", "Nebulosa Farfalla del Cigno", "Nebulose", 305.56, 40.26, 180.0, "Duo-Band", 3, "Tutta la zona intorno a Sadr, al centro del Cigno."],
+["IC 2177", "Nebulosa Gabbiano", "Nebulose", 106.15, -10.47, 120.0, "Duo-Band", 2, "Ampia e rossa, ma bassa sull'orizzonte."],
+["C 23", "Galassia NGC 891", "Galassie", 35.64, 42.35, 13.03, "Astro", 2, "Vista perfettamente di taglio, con la striscia di polvere."],
+["M 74", "Galassia Fantasma", "Galassie", 24.17, 15.78, 9.89, "Astro", 1, "Spirale di fronte, ma molto debole."],
+["M 106", "Galassia M 106", "Galassie", 184.74, 47.3, 16.98, "Astro", 3, "Grande e luminosa, con galassie più piccole intorno."],
+["C 38", "Galassia Ago", "Galassie", 189.09, 25.99, 16.75, "Astro", 3, "La più bella fra quelle viste di taglio."],
+["NGC 4631", "Galassia Balena", "Galassie", 190.53, 32.54, 14.45, "Astro", 2, "In coppia con la galassia Mazza da Hockey."],
+["NGC 2903", "Galassia NGC 2903", "Galassie", 143.04, 21.5, 11.94, "Astro", 2, "Spirale luminosa nel Leone."],
+["NGC 2403", "Galassia NGC 2403", "Galassie", 114.21, 65.6, 19.95, "Astro", 3, "Somiglia a M 33 in piccolo, ed è alta tutta la notte in inverno."],
+["IC 342", "Galassia Nascosta", "Galassie", 56.7, 68.1, 19.77, "Astro", 1, "Grande ma velata dalla polvere: servono molte ore."],
+["NGC 6946", "Galassia Fuochi d'Artificio", "Galassie", 308.72, 60.15, 11.4, "Astro", 2, "Spirale di fronte, con un ammasso nella stessa inquadratura."],
+["M 86", "Catena di Markarian, galassie", "Galassie", 186.55, 12.95, 90.0, "Astro", 3, "Una fila di oltre dieci galassie in una sola foto."],
+["NGC 7331", "Galassia NGC 7331", "Galassie", 339.27, 34.42, 9.27, "Astro", 2, "Con il Quintetto di Stephan poco lontano."],
+["M 94", "Galassia Occhio di Gatto", "Galassie", 192.72, 41.12, 7.74, "Astro", 1, "Nucleo molto luminoso, piccola."],
+["C 14", "Ammasso Doppio di Perseo", "Ammassi", 34.74, 57.12, 60.0, "Astro", 3, "Due ammassi vicini. Facile: basta un'ora."],
+["M 35", "Ammasso M 35", "Ammassi", 92.27, 24.34, 24.0, "Astro", 3, "Grande e ricco, con un secondo ammasso lontano accanto."],
+["M 37", "Ammasso M 37", "Ammassi", 88.08, 32.55, 11.4, "Astro", 2, "Il più fitto dei tre ammassi di Auriga."],
+["M 38", "Ammasso M 38", "Ammassi", 82.18, 35.85, 21.0, "Astro", 2, "In Auriga, con un ammasso piccolo vicino."],
+["M 44", "Ammasso Presepe", "Ammassi", 130.09, 19.67, 108.6, "Astro", 2, "Stelle larghe e luminose, riempie l'inquadratura."],
+["M 13", "Ammasso di Ercole", "Ammassi", 250.42, 36.46, 16.5, "Astro", 3, "Il globulare più bello del nostro cielo."],
+["M 92", "Ammasso M 92", "Ammassi", 259.28, 43.14, 14.4, "Astro", 2, "Globulare compatto, sempre in Ercole."],
+["M 5", "Ammasso M 5", "Ammassi", 229.64, 2.08, 15.0, "Astro", 2, "Globulare luminoso, da primavera."],
+["M 15", "Ammasso M 15", "Ammassi", 322.49, 12.17, 11.1, "Astro", 2, "Globulare dal centro molto denso."],
+["M 2", "Ammasso M 2", "Ammassi", 323.36, -0.82, 8.4, "Astro", 1, "Globulare compatto, piccolo nell'inquadratura."],
+["M 11", "Ammasso Anatra Selvatica", "Ammassi", 282.77, -6.27, 9.0, "Astro", 2, "Fittissimo, dentro la Via Lattea."],
+["M 67", "Ammasso M 67", "Ammassi", 132.83, 11.81, 33.0, "Astro", 1, "Uno degli ammassi più vecchi che si conoscano."],
+["NGC 457", "Ammasso Civetta", "Ammassi", 19.89, 58.29, 7.8, "Astro", 2, "Sembra un pupazzo con due occhi luminosi."],
+["NGC 7789", "Ammasso Rosa di Caroline", "Ammassi", 359.35, 56.71, 14.4, "Astro", 2, "Centinaia di stelle deboli e fitte."]
+].map(([sigla,nome,tipo,ar,dec,dim,filtro,voto,nota])=>({sigla,nome,tipo,cielo:[ar,dec],dim,filtro,voto,nota,idea:true}));
+const stato={tipo:'',stasera:false,daFinire:false,idee:false,cerca:''};
+let soggetti=[], idee=[], buio=[], luogo=ABITUALE;
 const $=s=>document.querySelector(s);
 function el(tag,classe,testo){const e=document.createElement(tag);if(classe)e.className=classe;if(testo!=null)e.textContent=testo;return e;}
 function svg(tag,attr){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attr)e.setAttribute(k,attr[k]);return e;}
 const ore=s=>{const m=Math.floor(s/60),h=Math.floor(m/60);return h?(m%60?`${h}h ${String(m%60).padStart(2,'0')}m`:`${h}h`):`${m}m`;};
 const giorno=d=>{const [y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});};
-const orario=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Rome'});
+const orario=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
 
 /* cielo: formule approssimate, bastano per scegliere */
 const giorni=t=>t/864e5+2440587.5-2451545;
-const siderale=t=>(((280.46062+360.98564737*giorni(t)+LON)%360)+360)%360;
-function altezza(ar,dec,t){const H=(siderale(t)-ar)*RAD;return Math.asin(Math.sin(LAT*RAD)*Math.sin(dec*RAD)+Math.cos(LAT*RAD)*Math.cos(dec*RAD)*Math.cos(H))/RAD;}
+const siderale=t=>(((280.46062+360.98564737*giorni(t)+luogo.lon)%360)+360)%360;
+function altezza(ar,dec,t){const H=(siderale(t)-ar)*RAD;const la=luogo.lat*RAD;return Math.asin(Math.sin(la)*Math.sin(dec*RAD)+Math.cos(la)*Math.cos(dec*RAD)*Math.cos(H))/RAD;}
+const VERSI=['nord','nord-est','est','sud-est','sud','sud-ovest','ovest','nord-ovest'];
+function verso(ar,dec,t){const H=(siderale(t)-ar)*RAD,la=luogo.lat*RAD;const az=Math.atan2(-Math.cos(dec*RAD)*Math.sin(H),Math.sin(dec*RAD)*Math.cos(la)-Math.cos(dec*RAD)*Math.sin(la)*Math.cos(H))/RAD;return VERSI[Math.round(((az+360)%360)/45)%8];}
 function sole(t){const d=giorni(t),g=(357.529+.98560028*d)*RAD,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=23.439*RAD;
   return [Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l))/RAD,Math.asin(Math.sin(e)*Math.sin(l))/RAD];}
 function notteBuia(adesso){ // la notte in corso, oppure la prossima: istanti ogni 10 minuti
   const mezzogiorno=new Date(adesso-12*36e5*(new Date(adesso).getHours()<12?1:0));mezzogiorno.setHours(12,0,0,0);
   const r=[];for(let i=0;i<144;i++){const t=+mezzogiorno+i*6e5;if(altezza(...sole(t),t)<-12)r.push(t);}return r;}
+function culmine(s){ // il punto più alto col buio
+  if(!s.cielo||!buio.length)return null;let m=null;for(const t of buio){const h=altezza(...s.cielo,t);if(!m||h>m[1])m=[t,h];}return m;}
 function finestra(s){
   if(!s.cielo||!buio.length)return null;
   let migliore=[],corrente=[];
   for(const t of buio){if(altezza(...s.cielo,t)>=ALTEZZA){corrente.push(t);if(corrente.length>migliore.length)migliore=corrente;}else corrente=[];}
   return migliore.length>=6?[migliore[0],migliore[migliore.length-1]]:false;}
+
+function calcola(){ // tutto quello che dipende da dove e quando
+  buio=notteBuia(Date.now());
+  for(const s of [...soggetti,...IDEE]){s.stasera=finestra(s);s.alto=culmine(s);}
+  const lontano=(a,b)=>{const [x,y,z,w]=[...a,...b].map(v=>v*RAD);return Math.acos(Math.min(1,Math.sin(y)*Math.sin(w)+Math.cos(y)*Math.cos(w)*Math.cos(x-z)))/RAD;};
+  idee=IDEE.filter(i=>i.stasera&&!soggetti.some(s=>s.sigla===i.sigla||(s.cielo&&lontano(s.cielo,i.cielo)<.7)))
+    .sort((a,b)=>b.voto-a.voto||(b.stasera[1]-b.stasera[0])-(a.stasera[1]-a.stasera[0]));}
 
 function leggi(raw){
   return Object.entries(raw||{}).map(([chiave,nodo])=>{
@@ -103,7 +186,7 @@ function leggi(raw){
     const obiettivo=(i.obiettivo_ore||0)*3600;
     const s={sigla:i.sigla||chiave,nome:i.nome||'',tipo:TIPI.includes(i.tipo)?i.tipo:'Altri',obiettivo,secondi,pose,ultima,notti:i.notti||[],cielo:i.cielo,
       manca:Math.max(0,obiettivo-secondi)};
-    s.stasera=finestra(s);return s;
+    return s;
   }).filter(s=>s.pose.length).sort((a,b)=>(a.manca===0)-(b.manca===0)||a.manca-b.manca||b.secondi-a.secondi);}
 
 const STELLE={Ori:[[5.92,7.41],[5.42,6.35],[5.53,-.3],[5.6,-1.2],[5.68,-1.94],[5.8,-9.67],[5.24,-8.2]],UMa:[[11.06,61.75],[11.03,56.38],[11.9,53.69],[12.26,57.03],[12.9,55.96],[13.4,54.93],[13.79,49.31]],
@@ -114,7 +197,7 @@ const LINEE={Ori:[[0,1],[1,2],[2,3],[3,4],[4,0],[4,5],[2,6],[5,6]],UMa:[[0,1],[1
  Leo:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]],And:[[0,1],[1,2],[2,3],[3,0],[2,4],[4,5]],Tau:[[0,1],[0,2]],Gem:[[0,1],[1,2]]};
 
 function mappa(){
-  const con=soggetti.filter(s=>s.cielo);$('#cielo').replaceChildren();if(!con.length)return;
+  const con=(stato.idee?idee:soggetti).filter(s=>s.cielo);$('#cielo').replaceChildren();if(!con.length)return;
   const L=1200,A=430,centro=siderale(buio.length?buio[buio.length>>1]:Date.now());
   const x=ar=>L/2-(((ar-centro+540)%360)-180)*L/360, y=d=>A-14-(d+32)*(A-40)/108;
   const r=svg('svg',{id:'mappa',viewBox:`0 0 ${L} ${A}`,role:'group','aria-label':'Mappa del cielo con i soggetti fotografati'});
@@ -129,7 +212,7 @@ function mappa(){
     const urti=k=>occupati.reduce((n,o)=>n+(k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]),0);
     const posto=posti.reduce((m,k)=>urti(k[2])<urti(m[2])?k:m);occupati.push(posto[2]);
     const g=svg('g',{class:'sogg'+(s.stasera?'':' basso'),tabindex:0,role:'link','aria-label':`${s.sigla} ${s.nome}`}), col=`var(--${s.tipo.toLowerCase()})`;
-    const tit=svg('title',{});tit.textContent=`${s.sigla} ${s.nome}: ${ore(s.secondi)}${s.manca?`, mancano ${ore(s.manca+59)}`:''}`;
+    const tit=svg('title',{});tit.textContent=`${s.sigla} ${s.nome}`+(s.idea?'':`: ${ore(s.secondi)}${s.manca?`, mancano ${ore(s.manca+59)}`:''}`);
     const t=svg('text',{x:p.x+posto[0],y:p.y+posto[1]});t.textContent=s.sigla;
     g.append(tit,svg('circle',{cx:p.x,cy:p.y,r:3.2,style:`fill:${col}`}),svg('circle',{cx:p.x,cy:p.y,r:7,style:`fill:none;stroke:${col};stroke-width:1.5;opacity:.35`}),
       svg('circle',{cx:p.x,cy:p.y,r:7,transform:`rotate(-90 ${p.x} ${p.y})`,style:`fill:none;stroke:${col};stroke-width:2.6;stroke-dasharray:${c*q} ${c}`}),t);
@@ -137,60 +220,122 @@ function mappa(){
       const a=document.getElementById('s-'+s.sigla.replace(/\W/g,''));a.scrollIntoView({block:'center'});a.classList.add('scelta');setTimeout(()=>a.classList.remove('scelta'),2500);};
     g.addEventListener('click',vai);g.addEventListener('keydown',e=>{if(e.key==='Enter')vai();});s.punto=g;r.append(g);}
   $('#cielo').append(r);const sc=$('#cielo');sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;
-  $('#nota').textContent="Al centro il cielo di stanotte. L'anello mostra quanto manca all'obiettivo; i soggetti spenti stanotte restano bassi.";}
+  $('#nota').textContent=stato.idee?'Al centro il cielo di stanotte, con i soggetti che non hai ancora fotografato.':"Al centro il cielo di stanotte. L'anello mostra quanto manca all'obiettivo; i soggetti spenti stanotte restano bassi.";}
+function dove(testo){
+  const d=$('#dove');d.replaceChildren(el('span','',testo||(luogo===ABITUALE?'Orari e gradi calcolati per la posizione abituale.':`Orari e gradi calcolati per la tua posizione, presa il ${new Date(luogo.t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`)));
+  const b=(t,fa)=>{const e=el('button','',t);e.type='button';e.onclick=fa;d.append(e);};
+  b(luogo===ABITUALE?'Usa la mia posizione':'Aggiorna posizione',()=>trova(true));
+  if(luogo!==ABITUALE)b('Posizione abituale',()=>{try{localStorage.removeItem('luogo');}catch{}luogo=ABITUALE;tutto();});}
+function trova(chiesto){ // la posizione resta in questo browser
+  if(!navigator.geolocation)return dove('Questo browser non sa dire dove sei.');
+  if(chiesto)$('#dove span').textContent='Cerco la tua posizione.';
+  navigator.geolocation.getCurrentPosition(p=>{luogo={lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2),t:Date.now()};
+    try{localStorage.setItem('luogo',JSON.stringify(luogo));}catch{}tutto();},
+    e=>{if(chiesto)dove(e.code===1?'Il browser non ha il permesso di leggere la posizione: attivalo dalle impostazioni del sito.':'Posizione non trovata. Riprova.');},{timeout:15000,maximumAge:6e5});}
+function tutto(){calcola();mappa();dove();filtri();elenco();}
 
+const libero=()=>!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.idee&&!stato.cerca;
 function filtri(){
   const f=$('#filtri');f.replaceChildren();
-  const b=(testo,attivo,fa)=>{const e=el('button','',testo);e.type='button';e.setAttribute('aria-pressed',attivo);e.onclick=()=>{fa();filtri();elenco();mostra();[...f.querySelectorAll('button')].find(x=>x.textContent===testo)?.focus({preventScroll:true});};f.append(e);};
-  b('Tutti',!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.cerca,()=>Object.assign(stato,{tipo:'',stasera:false,daFinire:false,cerca:''}));
-  for(const t of TIPI)if(soggetti.some(s=>s.tipo===t))b(t,stato.tipo===t,()=>stato.tipo=stato.tipo===t?'':t);
+  const b=(testo,attivo,fa)=>{const e=el('button','',testo);e.type='button';e.setAttribute('aria-pressed',attivo);e.onclick=()=>{const prima=stato.idee;fa();if(prima!==stato.idee)mappa();filtri();elenco();mostra();[...f.querySelectorAll('button')].find(x=>x.textContent===testo)?.focus({preventScroll:true});};f.append(e);};
+  b('Tutti',libero(),()=>Object.assign(stato,{tipo:'',stasera:false,daFinire:false,idee:false,cerca:''}));
+  for(const t of TIPI)if([...soggetti,...idee].some(s=>s.tipo===t))b(t,stato.tipo===t,()=>stato.tipo=stato.tipo===t?'':t);
   f.append(el('span','stacco'));
-  if(soggetti.some(s=>s.cielo))b('Visibili stanotte',stato.stasera,()=>stato.stasera=!stato.stasera);
-  if(soggetti.some(s=>s.obiettivo))b('Da finire',stato.daFinire,()=>stato.daFinire=!stato.daFinire);
-  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;f.querySelector('button').setAttribute('aria-pressed',!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.cerca);elenco();};f.append(c);
+  if(soggetti.some(s=>s.cielo))b('Visibili stanotte',stato.stasera,()=>{stato.stasera=!stato.stasera;stato.idee=false;});
+  if(soggetti.some(s=>s.obiettivo))b('Da finire',stato.daFinire,()=>{stato.daFinire=!stato.daFinire;stato.idee=false;});
+  if(idee.length)b('Mai fotografati',stato.idee,()=>Object.assign(stato,{idee:!stato.idee,stasera:false,daFinire:false}));
+  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;f.querySelector('button').setAttribute('aria-pressed',libero());elenco();};f.append(c);
   const e=el('p');e.id='esito';e.setAttribute('role','status');f.append(e);}
 function mostra(){ // dopo un filtro porta le schede in vista
   if($('#elenco').getBoundingClientRect().top>innerHeight*.4)$('.filtri').scrollIntoView({block:'start'});}
 
+const gradi=h=>`${Math.round(h)}°`;
 function scheda(s){
   const a=el('article');a.id='s-'+s.sigla.replace(/\W/g,'');
   a.append(el('h3','',s.sigla),el('div','nome',s.nome));
-  if(s.obiettivo){
+  if(s.idea)a.append(el('p','idea',s.nota));
+  else if(s.obiettivo){
     a.append(el('div','manca',s.manca?`Mancano ${ore(s.manca+59)}`:'Obiettivo raggiunto'));
     const b=el('div','barra'),i=el('i');i.style.width=Math.min(100,s.secondi/s.obiettivo*100)+'%';b.append(i);a.append(b,el('div','fatte',`${ore(s.secondi)} su ${ore(s.obiettivo)}`));
   }else a.append(el('div','manca',ore(s.secondi)));
   const d=el('dl'),riga=(k,v)=>d.append(el('dt','',k),el('dd','',v));
   if(s.stasera!==null)riga('Stanotte',s.stasera?`${orario(s.stasera[0])}-${orario(s.stasera[1])}`:'troppo basso');
-  const per={};for(const p of s.pose.sort((x,y)=>x.sec-y.sec))(per[p.filtro]??=[]).push(`${p.n} da ${p.sec}s`);
-  for(const k of Object.keys(per).sort())riga(k,per[k].join(', '));
-  if(s.notti.length)riga('Notti',s.notti.length);
-  if(s.ultima)riga('Ultima',giorno(s.ultima));
-  a.append(d);return a;}
+  if(s.alto&&s.alto[1]>0)riga('Più alto',`${gradi(s.alto[1])} alle ${orario(s.alto[0])}`);
+  if(s.idea){riga('Filtro',s.filtro);riga('Larghezza',s.dim>=60?`circa ${(s.dim/60).toLocaleString('it-IT',{maximumFractionDigits:1})}°`:`circa ${Math.round(s.dim)}'`);}
+  else{
+    const per={};for(const p of s.pose.sort((x,y)=>x.sec-y.sec))(per[p.filtro]??=[]).push(`${p.n} da ${p.sec}s`);
+    for(const k of Object.keys(per).sort())riga(k,per[k].join(', '));
+    if(s.notti.length)riga('Notti',s.notti.length);
+    if(s.ultima)riga('Ultima',giorno(s.ultima));}
+  a.append(d);
+  if(s.cielo){const b=el('button','apri','Vedi la curva di stanotte');b.type='button';b.setAttribute('aria-label',`Vedi la curva di stanotte di ${s.sigla}`);a.append(b);a.classList.add('cliccabile');a.onclick=()=>{if(!String(getSelection()))curva(s);};}
+  return a;}
+
+/* curva dell'altezza nella notte */
+function curva(s){
+  const d=$('#curva'),mz=new Date(Date.now()-(new Date().getHours()<12?864e5:0));mz.setHours(12,0,0,0);
+  let pt=[];for(let i=0;i<=288;i++){const t=+mz+i*3e5;if(altezza(...sole(t),t)<0)pt.push({t,h:altezza(...s.cielo,t)});}
+  if(pt.length<12)pt=Array.from({length:289},(_,i)=>{const t=+mz+i*3e5;return{t,h:altezza(...s.cielo,t)};});
+  const stretto=innerWidth<600,L=stretto?400:720,A=stretto?300:330,sx=44,dx=14,su=16,giu=34,t0=pt[0].t,t1=pt[pt.length-1].t,x=t=>sx+(t-t0)/(t1-t0)*(L-sx-dx),y=h=>su+(90-Math.max(0,h))/90*(A-su-giu);
+  const g=svg('svg',{viewBox:`0 0 ${L} ${A}`,role:'img',tabindex:0,'aria-label':`Altezza di ${s.sigla} sull'orizzonte durante la notte. Con le frecce scorri gli orari.`});
+  if(buio.length)g.append(svg('rect',{class:'buio',x:x(Math.max(t0,buio[0])),y:su,width:x(Math.min(t1,buio[buio.length-1]))-x(Math.max(t0,buio[0])),height:A-su-giu}));
+  const scritta=(tx,X,Y,a='middle',cl='')=>{const e=svg('text',{x:X,y:Y,'text-anchor':a,class:cl});e.textContent=tx;g.append(e);};
+  for(const h of [0,30,60,90]){if(h!==30)g.append(svg('line',{class:'griglia-l',x1:sx,x2:L-dx,y1:y(h),y2:y(h)}));scritta(h+'°',sx-8,y(h)+4,'end');}
+  const ora=new Date(t0);ora.setMinutes(0,0,0);for(let t=+ora+36e5;t<t1;t+=36e5)if(new Date(t).getHours()%2===0)scritta(orario(t),x(t),A-12);
+  g.append(svg('line',{class:'soglia',x1:sx,x2:L-dx,y1:y(ALTEZZA),y2:y(ALTEZZA)}));
+  let tr='',su0=false;for(const p of pt){if(p.h>0){tr+=(su0?'L':'M')+x(p.t).toFixed(1)+' '+y(p.h).toFixed(1);su0=true;}else su0=false;}
+  g.append(svg('path',{class:'traccia',d:tr}));
+  // la scritta dei 30° va dove la curva è più lontana
+  const lg=stretto?48:150,ys=y(ALTEZZA)-12,posti=[];for(let X=L-dx-6-lg;X>=sx+6;X-=10)posti.push([X,Math.min(99,...pt.filter(p=>p.h>0&&x(p.t)>=X-8&&x(p.t)<=X+lg+8).map(p=>Math.abs(y(p.h)-ys)))]);
+  const posto=posti.find(p=>p[1]>22)||posti.reduce((a,b)=>b[1]>a[1]?b:a);
+  scritta(stretto?'minimo':'30°, minimo consigliato',posto[0]+lg/2,y(ALTEZZA)-7,'middle','alone');
+  const adesso=Date.now();if(adesso>t0&&adesso<t1){g.append(svg('line',{class:'adesso',x1:x(adesso),x2:x(adesso),y1:su,y2:A-giu}));scritta('adesso',x(adesso)+5,su+12,'start','alone');}
+  const mir=svg('g',{visibility:'hidden'}),ln=svg('line',{class:'mirino',y1:su,y2:A-giu}),pu=svg('circle',{class:'punto',r:5});mir.append(ln,pu);g.append(mir);
+  const lettura=el('p','lettura');lettura.setAttribute('aria-live','polite');
+  const m=s.alto,base=s.stasera?`Sopra i 30° dalle ${orario(s.stasera[0])} alle ${orario(s.stasera[1])}.`:s.stasera===false?'Stanotte non resta abbastanza sopra i 30°.':'';
+  const riposo=()=>{mir.setAttribute('visibility','hidden');lettura.replaceChildren(el('span','',`${base} ${m&&m[1]>0?`Più alto col buio: ${gradi(m[1])} alle ${orario(m[0])}, verso ${verso(...s.cielo,m[0])}.`:''}`));};
+  let k=pt.length>>1;
+  const segna=i=>{k=Math.max(0,Math.min(pt.length-1,i));const p=pt[k];mir.setAttribute('visibility','visible');ln.setAttribute('x1',x(p.t));ln.setAttribute('x2',x(p.t));pu.setAttribute('cx',x(p.t));pu.setAttribute('cy',y(p.h));
+    lettura.replaceChildren(el('strong','',p.h>0?gradi(p.h):"sotto l'orizzonte"),el('span','',p.h>0?` alle ${orario(p.t)}, verso ${verso(...s.cielo,p.t)}`:` alle ${orario(p.t)}`));};
+  g.addEventListener('pointermove',e=>{const r=g.getBoundingClientRect(),t=t0+((e.clientX-r.left)/r.width*L-sx)/(L-sx-dx)*(t1-t0);segna(Math.round((t-t0)/(t1-t0)*(pt.length-1)));});
+  g.addEventListener('pointerleave',riposo);g.addEventListener('blur',riposo);
+  g.addEventListener('keydown',e=>{const v={ArrowLeft:-3,ArrowRight:3}[e.key];if(v){e.preventDefault();segna(k+v);}});
+  const tab=el('table'),testa=el('tr');for(const h of ['Ora','Altezza','Verso'])testa.append(el('th','',h));tab.append(testa);
+  for(const p of pt)if(new Date(p.t).getMinutes()===0){const r=el('tr');r.append(el('td','',orario(p.t)),el('td','',p.h>0?gradi(p.h):"sotto l'orizzonte"),el('td','',p.h>0?verso(...s.cielo,p.t):''));tab.append(r);}
+  const det=el('details');det.append(el('summary','','Valori ora per ora'),tab);
+  const chiudi=el('button','chiudi','Chiudi');chiudi.type='button';chiudi.onclick=()=>d.close();
+  const testata=el('div','cima'),tit=el('div');tit.append(el('h2','',s.sigla),el('div','nome',s.nome));testata.append(tit,chiudi);
+  d.style.setProperty('--c',`var(--${s.tipo.toLowerCase()})`);
+  d.replaceChildren(testata,lettura,g,el('p','nota','La fascia più scura è la notte buia. Le parti chiare ai lati sono il crepuscolo.'),det);
+  riposo();d.showModal();}
 
 function elenco(){
-  const q=stato.cerca.trim().toLowerCase().replace(/\s/g,''), m=$('#elenco');m.replaceChildren();
-  const v=soggetti.filter(s=>(!stato.tipo||s.tipo===stato.tipo)&&(!stato.stasera||s.stasera)&&(!stato.daFinire||s.manca>0)&&(!q||(s.sigla+s.nome).toLowerCase().replace(/\s/g,'').includes(q)));
+  const q=stato.cerca.trim().toLowerCase().replace(/\s/g,''), m=$('#elenco'), fonte=stato.idee?idee:soggetti;m.replaceChildren();
+  const v=fonte.filter(s=>(!stato.tipo||s.tipo===stato.tipo)&&(!stato.stasera||s.stasera)&&(!stato.daFinire||s.manca>0)&&(!q||(s.sigla+s.nome).toLowerCase().replace(/\s/g,'').includes(q)));
   if(stato.stasera)v.sort((a,b)=>a.stasera[0]-b.stasera[0]||a.manca-b.manca); // chi si alza prima
-  for(const s of soggetti)s.punto?.classList.toggle('fuori',!v.includes(s));
-  const tolti=soggetti.length-v.length;
-  $('#esito').textContent=(tolti?`${v.length} soggetti su ${soggetti.length}`:`Tutti i ${soggetti.length} soggetti`)+(stato.stasera?', visibili stanotte da Firenze, in ordine di orario.':', prima i più vicini all\'obiettivo.');
+  for(const s of fonte)s.punto?.classList.toggle('fuori',!v.includes(s));
+  const tolti=fonte.length-v.length;
+  $('#esito').textContent=stato.idee?`${v.length} ${v.length===1?'soggetto che non hai':'soggetti che non hai'} ancora fotografato, visibili stanotte. Prima i più adatti al Dwarf.`:(tolti?`${v.length} soggetti su ${soggetti.length}`:`Tutti i ${soggetti.length} soggetti`)+(stato.stasera?', visibili stanotte, in ordine di orario.':', prima i più vicini all\'obiettivo.');
   for(const t of TIPI){const g=v.filter(s=>s.tipo===t);if(!g.length)continue;
     const z=el('section');z.style.setProperty('--c',`var(--${t.toLowerCase()})`);
     const griglia=el('div','griglia');griglia.append(...g.map(scheda));
-    z.append(el('h2','',t),el('p','conta',`${g.length} ${g.length===1?'soggetto':'soggetti'}, ${ore(g.reduce((n,s)=>n+s.secondi,0))}`),griglia);m.append(z);}
+    z.append(el('h2','',t),el('p','conta',`${g.length} ${g.length===1?'soggetto':'soggetti'}`+(stato.idee?'':`, ${ore(g.reduce((n,s)=>n+s.secondi,0))}`)),griglia);m.append(z);}
   if(!v.length)m.append(el('p','vuoto','Nessun soggetto con questi filtri. Togline uno per vederne altri.'));}
 
 (async()=>{
   try{
     const r=await fetch(`libreria.json?ts=${Date.now()}`,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
-    buio=notteBuia(Date.now());soggetti=leggi(await r.json());
+    soggetti=leggi(await r.json());
   }catch(e){$('#riassunto').textContent='La libreria non si è caricata. Ricarica la pagina fra un minuto.';console.error(e);return;}
   if(!soggetti.length){$('#riassunto').textContent="Nessuno scatto in libreria. Scarica dal Dwarf con l'app e poi aggiorna la pagina.";return;}
   const tot=soggetti.reduce((n,s)=>n+s.secondi,0),notti=new Set(soggetti.flatMap(s=>s.notti)).size,ultima=soggetti.map(s=>s.ultima).sort().pop();
   $('#riassunto').textContent=`${soggetti.length} soggetti e ${ore(tot)} di esposizione${notti?` in ${notti} notti`:''} col DWARF 3. `+
     (ultima?`Ultima notte di scatto il ${giorno(ultima)}: ${soggetti.filter(s=>s.ultima===ultima).map(s=>s.sigla).join(', ')}.`:'');
-  mappa();filtri();elenco();
+  let salvato=false;try{const l=JSON.parse(localStorage.getItem('luogo'));if(l&&isFinite(l.lat)&&isFinite(l.lon)){luogo=l;salvato=true;}}catch{}
+  tutto();
+  if(salvato)navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')trova(false);}).catch(()=>{});
 })();
+$('#curva').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
 </script>
 </body>
 </html>
