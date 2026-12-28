@@ -53,6 +53,7 @@ article h3{font-size:1.4rem;font-weight:600}
 .fatte{color:var(--tenue)}
 dl{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--linea);display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
 dt{color:var(--tenue)}dd{margin:0;text-align:right}
+dd small{display:block;color:var(--tenue);font-size:.95rem}
 .vuoto{padding:48px 0;color:var(--tenue)}
 .serata{display:flex;gap:22px;align-items:center;margin:26px 0 18px}
 .serata svg{flex:none}
@@ -77,7 +78,9 @@ a{color:inherit}
 .cliccabile{cursor:pointer}
 .cliccabile:hover{background:#1e3266}
 .idea{margin:10px 0 0}
-.apri{margin-top:14px;align-self:flex-start}
+.apri{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:14px}
+.apri button{padding:6px 10px;flex:1 1 auto}
+.apri button:hover{border-color:var(--tenue)}
 article dl{margin-bottom:auto}
 dialog{border:1px solid var(--linea);border-radius:8px;background:var(--alto);color:var(--testo);padding:20px 22px;width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:rgba(5,9,22,.75)}
@@ -97,6 +100,17 @@ dialog svg .alone{paint-order:stroke;stroke:var(--notte);stroke-width:4px}
 summary{cursor:pointer;margin-top:12px}
 table{border-collapse:collapse;margin-top:8px}
 th,td{text-align:left;padding:3px 26px 3px 0;border-bottom:1px solid var(--linea)}
+.dati{width:100%}
+.dati th,.dati td{padding:5px 0 5px 14px;text-align:right;vertical-align:top}
+.dati th{color:var(--tenue);font-weight:500}
+.dati th:first-child,.dati td:first-child,.dati .testo{text-align:left}
+.dati th:first-child,.dati td:first-child{padding-left:0}
+.dati th:not(.testo),.dati td:not(.testo){white-space:nowrap}
+.pose{table-layout:fixed}
+.pose th:nth-child(1){width:12%}.pose th:nth-child(2){width:18%}.pose th:nth-child(3){width:20%}.pose th:nth-child(4){width:16%}
+.pose th:not(:first-child),.pose td:not(:first-child){padding-left:8px}
+.gruppo{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:22px}
+.gruppo h3{font-size:1.3rem;font-weight:600}
 @media(max-width:600px){dialog{padding:16px 14px}dialog svg text{font-size:15px}}
 footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
 @media(max-width:600px){.serata{align-items:flex-start;gap:16px}.serata svg{width:64px;height:64px}.serata h2{font-size:1.45rem}.stacco{display:none}.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
@@ -240,7 +254,7 @@ function leggi(raw){
     const i=nodo._info||{}, pose=[];let secondi=0,ultima='';
     for(const [k,v] of Object.entries(nodo)){
       const m=k.match(/^EXP_(\d+)_GAIN_(\d+)_?(.*)$/);if(!m||!v.frames)continue;
-      pose.push({sec:+m[1],filtro:m[3]||'Senza filtro',n:v.frames});secondi+=v.integration_seconds||0;
+      pose.push({sec:+m[1],gain:+m[2],filtro:m[3]||'Senza filtro',n:v.frames,secondi:v.integration_seconds||0,ultima:v.last_updated||'',perNotte:v.per_notte||{}});secondi+=v.integration_seconds||0;
       if((v.last_updated||'')>ultima)ultima=v.last_updated;}
     const obiettivo=(i.obiettivo_ore||0)*3600;
     const s={sigla:i.sigla||chiave,nome:i.nome||'',tipo:TIPI.includes(i.tipo)?i.tipo:'Altri',obiettivo,secondi,pose,ultima,notti:i.notti||[],cielo:i.cielo,
@@ -362,17 +376,44 @@ function scheda(s){
   if(s.alto&&s.alto[1]>0)riga('Più alto',`${gradi(s.alto[1])} alle ${orario(s.alto[0])}`);
   if(s.idea){riga('Filtro',s.filtro);riga('Larghezza',s.dim>=60?`circa ${(s.dim/60).toLocaleString('it-IT',{maximumFractionDigits:1})}°`:`circa ${Math.round(s.dim)}'`);}
   else{
-    const per={};for(const p of s.pose.sort((x,y)=>x.sec-y.sec))(per[p.filtro]??=[]).push(`${p.n} da ${p.sec}s`);
-    for(const k of Object.keys(per).sort())riga(k,per[k].join(', '));
+    for(const [f,pp] of perFiltro(s)){riga(f,ore(somma(pp,'secondi')));d.lastChild.append(el('small','',pp.map(p=>`${p.n} da ${p.sec}s`).join(', ')));}
     if(s.notti.length)riga('Notti',s.notti.length);
     if(s.ultima)riga('Ultima',giorno(s.ultima));}
   a.append(d);
-  if(s.cielo){const b=el('button','apri','Vedi la curva di stanotte');b.type='button';b.setAttribute('aria-label',`Vedi la curva di stanotte di ${s.sigla}`);a.append(b);a.classList.add('cliccabile');a.onclick=()=>{if(!String(getSelection()))curva(s);};}
+  const az=el('div','apri'),b=(t,fa)=>{const e=el('button','',t);e.type='button';e.setAttribute('aria-label',`${t} di ${s.sigla}`);e.onclick=x=>{x.stopPropagation();fa(s);};az.append(e);};
+  if(!s.idea)b('Tutti gli scatti',scatti);
+  if(s.cielo)b('Curva di stanotte',curva);
+  a.append(az);
+  if(s.cielo){a.classList.add('cliccabile');a.onclick=()=>{if(!String(getSelection()))curva(s);};}
   return a;}
+
+/* tutti gli scatti di un soggetto: ore per filtro e posa, poi notte per notte */
+const somma=(v,k)=>v.reduce((n,x)=>n+x[k],0);
+function perFiltro(s){const g={};for(const p of [...s.pose].sort((x,y)=>x.sec-y.sec||x.gain-y.gain))(g[p.filtro]??=[]).push(p);return Object.entries(g).sort((x,y)=>x[0].localeCompare(y[0]));}
+const breve=d=>{const [y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'});};
+function finestraDi(s,nome,...dentro){
+  const d=$('#curva'),chiudi=el('button','chiudi','Chiudi');chiudi.type='button';chiudi.onclick=()=>d.close();
+  const testata=el('div','cima'),tit=el('div');tit.append(el('h2','',s.sigla),el('div','nome',s.nome));testata.append(tit,chiudi);
+  d.setAttribute('aria-label',`${nome} di ${s.sigla}`);d.style.setProperty('--c',`var(--${s.tipo.toLowerCase()})`);
+  d.replaceChildren(testata,...dentro);d.showModal();d.scrollTop=0;}
+function tabella(colonne,righe,testo=-1){
+  const t=el('table',testo<0?'dati pose':'dati'),r=(tag,v)=>{const x=el('tr');v.forEach((c,i)=>x.append(el(tag,i===testo?'testo':'',c)));t.append(x);};
+  r('th',colonne);righe.forEach(v=>r('td',v));return t;}
+function scatti(s){
+  const pezzi=[],n=somma(s.pose,'n'),lett=el('p','lettura'),gruppo=(t,q)=>{const g=el('div','gruppo');g.append(el('h3','',t),el('span','',q));return g;};
+  lett.append(el('strong','',ore(s.secondi)),el('span','',` in tutto: ${n} scatti in ${s.notti.length} ${s.notti.length===1?'notte':'notti'}. `+(s.obiettivo?(s.manca?`Mancano ${ore(s.manca+59)} per arrivare a ${ore(s.obiettivo)}.`:`Obiettivo di ${ore(s.obiettivo)} raggiunto.`):'')));
+  const guadagni=[...new Set(s.pose.map(p=>p.gain))],misto=guadagni.length>1;
+  for(const [f,pp] of perFiltro(s))pezzi.push(gruppo(f,ore(somma(pp,'secondi'))),
+    tabella(['Posa','Scatti','Ore','Notti','Ultima'],pp.map(p=>[`${p.sec}s${misto?`, guadagno ${p.gain}`:''}`,p.n,ore(p.secondi),Object.keys(p.perNotte).length||'',p.ultima?breve(p.ultima):''])));
+  const notti={};for(const [f,pp] of perFiltro(s))for(const p of pp)for(const [d,q] of Object.entries(p.perNotte)){const x=notti[d]??={f:{},sec:0};(x.f[f]??=[]).push(`${q} da ${p.sec}s`);x.sec+=q*p.sec;}
+  const date=Object.keys(notti).sort().reverse();
+  if(date.length)pezzi.push(gruppo('Notte per notte',''),tabella(['Notte','Scatti','Ore'],date.map(d=>[breve(d),Object.entries(notti[d].f).map(([f,v])=>`${f} ${v.join(', ')}`).join('; '),ore(notti[d].sec)]),1));
+  if(!misto)pezzi.push(el('p','nota',`Tutti con guadagno ${guadagni[0]}. Gli scatti dopo mezzanotte contano per la sera prima.`));
+  finestraDi(s,'Tutti gli scatti',lett,...pezzi);}
 
 /* curva dell'altezza nella notte */
 function curva(s){
-  const d=$('#curva'),mz=new Date(momento()-(new Date(momento()).getHours()<12?864e5:0));mz.setHours(12,0,0,0);
+  const mz=new Date(momento()-(new Date(momento()).getHours()<12?864e5:0));mz.setHours(12,0,0,0);
   let pt=[];for(let i=0;i<=288;i++){const t=+mz+i*3e5;if(altezza(...sole(t),t)<0)pt.push({t,h:altezza(...s.cielo,t)});}
   if(pt.length<12)pt=Array.from({length:289},(_,i)=>{const t=+mz+i*3e5;return{t,h:altezza(...s.cielo,t)};});
   const stretto=innerWidth<600,L=stretto?400:720,A=stretto?300:330,sx=44,dx=14,su=16,giu=34,t0=pt[0].t,t1=pt[pt.length-1].t,x=t=>sx+(t-t0)/(t1-t0)*(L-sx-dx),y=h=>su+(90-Math.max(0,h))/90*(A-su-giu);
@@ -402,11 +443,8 @@ function curva(s){
   const tab=el('table'),testa=el('tr');for(const h of ['Ora','Altezza','Verso'])testa.append(el('th','',h));tab.append(testa);
   for(const p of pt)if(new Date(p.t).getMinutes()===0){const r=el('tr');r.append(el('td','',orario(p.t)),el('td','',p.h>0?gradi(p.h):"sotto l'orizzonte"),el('td','',p.h>0?verso(...s.cielo,p.t):''));tab.append(r);}
   const det=el('details');det.append(el('summary','','Valori ora per ora'),tab);
-  const chiudi=el('button','chiudi','Chiudi');chiudi.type='button';chiudi.onclick=()=>d.close();
-  const testata=el('div','cima'),tit=el('div');tit.append(el('h2','',s.sigla),el('div','nome',s.nome));testata.append(tit,chiudi);
-  d.style.setProperty('--c',`var(--${s.tipo.toLowerCase()})`);
-  d.replaceChildren(testata,lettura,g,el('p','nota','La fascia più scura è la notte buia. Le parti chiare ai lati sono il crepuscolo.'),det);
-  riposo();d.showModal();}
+  riposo();
+  finestraDi(s,"Curva dell'altezza",lettura,g,el('p','nota','La fascia più scura è la notte buia. Le parti chiare ai lati sono il crepuscolo.'),det);}
 
 function elenco(){
   const q=stato.cerca.trim().toLowerCase().replace(/\s/g,''), m=$('#elenco'), fonte=stato.idee?idee:soggetti;m.replaceChildren();
