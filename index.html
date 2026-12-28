@@ -25,6 +25,8 @@ h1{font-size:clamp(1.9rem,4.5vw,2.9rem);font-weight:600}
 #mappa .sogg{cursor:pointer}
 #mappa .sogg text{font:500 14px "Alegreya Sans","Segoe UI",sans-serif;fill:var(--testo);paint-order:stroke;stroke:#101b3d;stroke-width:4px}
 #mappa .basso{opacity:.42}
+#mappa .sogg{transition:opacity .25s}
+#mappa .fuori{opacity:.07;pointer-events:none}
 #mappa .sogg:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .nota{color:var(--tenue);font-size:.95rem;margin:4px 0 0}
 .filtri{position:sticky;top:0;z-index:2;background:var(--notte);border-bottom:1px solid var(--linea);margin-top:20px}
@@ -32,6 +34,8 @@ h1{font-size:clamp(1.9rem,4.5vw,2.9rem);font-weight:600}
 button,input[type=search]{font:inherit;color:inherit;border:1px solid var(--linea);background:transparent;border-radius:6px;padding:6px 14px;min-height:40px}
 button{cursor:pointer}
 button[aria-pressed=true]{background:var(--testo);color:var(--notte);border-color:var(--testo);font-weight:700}
+.stacco{width:1px;height:26px;background:var(--linea);margin:0 4px}
+#esito{flex:1 0 100%;margin:0;color:var(--tenue)}
 input::placeholder{color:var(--tenue)}
 input[type=search]{flex:1 1 170px;max-width:280px;margin-left:auto}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -51,7 +55,7 @@ dl{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--linea);display:gr
 dt{color:var(--tenue)}dd{margin:0;text-align:right}
 .vuoto{padding:48px 0;color:var(--tenue)}
 footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
-@media(max-width:600px){.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
+@media(max-width:600px){.stacco{display:none}.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
@@ -131,18 +135,22 @@ function mappa(){
       svg('circle',{cx:p.x,cy:p.y,r:7,transform:`rotate(-90 ${p.x} ${p.y})`,style:`fill:none;stroke:${col};stroke-width:2.6;stroke-dasharray:${c*q} ${c}`}),t);
     const vai=()=>{Object.assign(stato,{tipo:'',stasera:false,daFinire:false,cerca:''});filtri();elenco();
       const a=document.getElementById('s-'+s.sigla.replace(/\W/g,''));a.scrollIntoView({block:'center'});a.classList.add('scelta');setTimeout(()=>a.classList.remove('scelta'),2500);};
-    g.addEventListener('click',vai);g.addEventListener('keydown',e=>{if(e.key==='Enter')vai();});r.append(g);}
+    g.addEventListener('click',vai);g.addEventListener('keydown',e=>{if(e.key==='Enter')vai();});s.punto=g;r.append(g);}
   $('#cielo').append(r);const sc=$('#cielo');sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;
   $('#nota').textContent="Al centro il cielo di stanotte. L'anello mostra quanto manca all'obiettivo; i soggetti spenti stanotte restano bassi.";}
 
 function filtri(){
   const f=$('#filtri');f.replaceChildren();
-  const b=(testo,attivo,fa)=>{const e=el('button','',testo);e.type='button';e.setAttribute('aria-pressed',attivo);e.onclick=()=>{fa();filtri();elenco();};f.append(e);};
+  const b=(testo,attivo,fa)=>{const e=el('button','',testo);e.type='button';e.setAttribute('aria-pressed',attivo);e.onclick=()=>{fa();filtri();elenco();mostra();[...f.querySelectorAll('button')].find(x=>x.textContent===testo)?.focus({preventScroll:true});};f.append(e);};
   b('Tutti',!stato.tipo,()=>stato.tipo='');
   for(const t of TIPI)if(soggetti.some(s=>s.tipo===t))b(t,stato.tipo===t,()=>stato.tipo=t);
+  f.append(el('span','stacco'));
   if(soggetti.some(s=>s.cielo))b('Alti stanotte',stato.stasera,()=>stato.stasera=!stato.stasera);
   if(soggetti.some(s=>s.obiettivo))b('Da finire',stato.daFinire,()=>stato.daFinire=!stato.daFinire);
-  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;elenco();};f.append(c);}
+  const c=el('input');c.type='search';c.placeholder='Cerca un soggetto';c.setAttribute('aria-label','Cerca un soggetto');c.value=stato.cerca;c.oninput=()=>{stato.cerca=c.value;elenco();};f.append(c);
+  const e=el('p');e.id='esito';e.setAttribute('role','status');f.append(e);}
+function mostra(){ // dopo un filtro porta le schede in vista
+  if($('#elenco').getBoundingClientRect().top>innerHeight*.4)$('.filtri').scrollIntoView({block:'start'});}
 
 function scheda(s){
   const a=el('article');a.id='s-'+s.sigla.replace(/\W/g,'');
@@ -162,6 +170,10 @@ function scheda(s){
 function elenco(){
   const q=stato.cerca.trim().toLowerCase().replace(/\s/g,''), m=$('#elenco');m.replaceChildren();
   const v=soggetti.filter(s=>(!stato.tipo||s.tipo===stato.tipo)&&(!stato.stasera||s.stasera)&&(!stato.daFinire||s.manca>0)&&(!q||(s.sigla+s.nome).toLowerCase().replace(/\s/g,'').includes(q)));
+  if(stato.stasera)v.sort((a,b)=>a.stasera[0]-b.stasera[0]||a.manca-b.manca); // chi si alza prima
+  for(const s of soggetti)s.punto?.classList.toggle('fuori',!v.includes(s));
+  const tolti=soggetti.length-v.length;
+  $('#esito').textContent=(tolti?`${v.length} soggetti su ${soggetti.length}`:`Tutti i ${soggetti.length} soggetti`)+(stato.stasera?', in ordine di orario di stanotte.':', prima i più vicini all\'obiettivo.');
   for(const t of TIPI){const g=v.filter(s=>s.tipo===t);if(!g.length)continue;
     const z=el('section');z.style.setProperty('--c',`var(--${t.toLowerCase()})`);
     const griglia=el('div','griglia');griglia.append(...g.map(scheda));
