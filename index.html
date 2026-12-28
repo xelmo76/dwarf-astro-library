@@ -54,6 +54,18 @@ article h3{font-size:1.4rem;font-weight:600}
 dl{margin:12px 0 0;padding-top:11px;border-top:1px solid var(--linea);display:grid;grid-template-columns:auto 1fr;gap:3px 14px}
 dt{color:var(--tenue)}dd{margin:0;text-align:right}
 .vuoto{padding:48px 0;color:var(--tenue)}
+.serata{display:flex;gap:22px;align-items:center;margin:26px 0 18px}
+.serata svg{flex:none}
+.serata h2{font-size:1.75rem;font-weight:600}
+.serata p{margin:4px 0 0;max-width:68ch}
+.luna-buia{fill:#22315f;stroke:var(--linea);stroke-width:1.5}
+.luna-chiara{fill:#f4f1e4}
+.notti{list-style:none;margin:0;padding:0 0 6px;display:grid;grid-template-columns:repeat(14,minmax(82px,1fr));min-width:1148px}
+.notti li{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-top:2px solid var(--linea)}
+.notti .ottima{border-top-color:var(--testo);background:var(--scheda)}
+.notti strong{margin-top:4px;font-weight:500}
+.notti .ottima strong{font-weight:700}
+.quando,.quanto{color:var(--tenue);font-size:.95rem}
 #dove{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
 .cliccabile{cursor:pointer}
 .cliccabile:hover{background:#1e3266}
@@ -80,18 +92,19 @@ table{border-collapse:collapse;margin-top:8px}
 th,td{text-align:left;padding:3px 26px 3px 0;border-bottom:1px solid var(--linea)}
 @media(max-width:600px){dialog{padding:16px 14px}dialog svg text{font-size:15px}}
 footer{color:var(--tenue);font-size:.95rem;padding-top:36px;padding-bottom:44px}
-@media(max-width:600px){.stacco{display:none}.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
+@media(max-width:600px){.serata{align-items:flex-start;gap:16px}.serata svg{width:64px;height:64px}.serata h2{font-size:1.45rem}.stacco{display:none}.largo{padding-left:16px;padding-right:16px}.filtri{position:static}input[type=search]{max-width:none;margin-left:0}article{scroll-margin-top:16px}}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
 <header>
   <div class="largo testata"><h1>Libreria astrofotografia</h1><p class="riassunto" id="riassunto">Carico la libreria.</p></div>
+  <div class="largo" id="stanotte"></div>
   <div class="largo"><div class="scorri" id="cielo"></div><p class="nota" id="nota"></p><div class="nota" id="dove"></div></div>
 </header>
 <nav class="filtri" aria-label="Filtri"><div class="largo" id="filtri"></div></nav>
 <main class="largo" id="elenco"></main>
-<footer class="largo">Gli orari dicono da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Non tengono conto della Luna, delle nuvole e di case o alberi. Posizioni dei suggerimenti dal catalogo OpenNGC.</footer>
+<footer class="largo">Gli orari dicono da quando a quando, col cielo buio, il soggetto sta oltre 30 gradi sull'orizzonte. Gli orari delle schede non tengono conto della Luna, delle nuvole e di case o alberi. Posizioni dei suggerimenti dal catalogo OpenNGC.</footer>
 <dialog id="curva" aria-label="Curva dell'altezza"></dialog>
 <script>
 const TIPI=['Galassie','Nebulose','Ammassi','Altri'], ABITUALE={lat:43.8,lon:11.3}, ALTEZZA=30, RAD=Math.PI/180;
@@ -158,6 +171,20 @@ const VERSI=['nord','nord-est','est','sud-est','sud','sud-ovest','ovest','nord-o
 function verso(ar,dec,t){const H=(siderale(t)-ar)*RAD,la=luogo.lat*RAD;const az=Math.atan2(-Math.cos(dec*RAD)*Math.sin(H),Math.sin(dec*RAD)*Math.cos(la)-Math.cos(dec*RAD)*Math.sin(la)*Math.cos(H))/RAD;return VERSI[Math.round(((az+360)%360)/45)%8];}
 function sole(t){const d=giorni(t),g=(357.529+.98560028*d)*RAD,l=(280.459+.98564736*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=23.439*RAD;
   return [Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l))/RAD,Math.asin(Math.sin(e)*Math.sin(l))/RAD];}
+function luna(t){ // ascensione retta e declinazione, formula breve dell'Astronomical Almanac
+  const T=giorni(t)/36525,s=(a,b)=>Math.sin((a+b*T)*RAD),
+    l=(218.32+481267.881*T+6.29*s(135,477198.87)-1.27*s(259.3,-413335.36)+.66*s(235.7,890534.22)+.21*s(269.9,954397.74)-.19*s(357.5,35999.05)-.11*s(186.5,966404.03))*RAD,
+    b=(5.13*s(93.3,483202.02)+.28*s(228.2,960400.89)-.28*s(318.3,6003.15)-.17*s(217.6,-407332.21))*RAD,e=23.439*RAD,
+    x=Math.cos(b)*Math.cos(l),y=Math.cos(e)*Math.cos(b)*Math.sin(l)-Math.sin(e)*Math.sin(b),z=Math.sin(e)*Math.cos(b)*Math.sin(l)+Math.cos(e)*Math.sin(b);
+  return [(Math.atan2(y,x)/RAD+360)%360,Math.asin(z)/RAD];}
+const lunaSu=t=>{const h=altezza(...luna(t),t);return h-.95*Math.cos(h*RAD)>-.83;}; // con parallasse e rifrazione
+const distanza=(a,b)=>{const [x,y,z,w]=[...a,...b].map(v=>v*RAD);return Math.acos(Math.max(-1,Math.min(1,Math.sin(y)*Math.sin(w)+Math.cos(y)*Math.cos(w)*Math.cos(x-z))))/RAD;};
+function fase(t){const m=luna(t),s=sole(t);return {luce:(1-Math.cos(distanza(m,s)*RAD))/2,cresce:(m[0]-s[0]+720)%360<180};}
+function serata(quando){ // quanto buio c'è, e quanto senza Luna
+  const b=notteBuia(quando),r={buio:b,giorno:new Date(quando-(new Date(quando).getHours()<12?432e5:0)),...fase(b.length?b[b.length>>1]:quando)};
+  let run=[];r.libera=[];for(const t of b){if(lunaSu(t))run=[];else{run.push(t);if(run.length>r.libera.length)r.libera=[...run];}}
+  const quota=b.length?r.libera.length/b.length:0;
+  r.voto=!b.length?'Niente buio':r.luce<=.2||quota>=.85?'Ottima':r.libera.length>=18||quota>=.5?'Buona':'Luna forte';return r;}
 function notteBuia(adesso){ // la notte in corso, oppure la prossima: istanti ogni 10 minuti
   const mezzogiorno=new Date(adesso-12*36e5*(new Date(adesso).getHours()<12?1:0));mezzogiorno.setHours(12,0,0,0);
   const r=[];for(let i=0;i<144;i++){const t=+mezzogiorno+i*6e5;if(altezza(...sole(t),t)<-12)r.push(t);}return r;}
@@ -172,8 +199,7 @@ function finestra(s){
 function calcola(){ // tutto quello che dipende da dove e quando
   buio=notteBuia(Date.now());
   for(const s of [...soggetti,...IDEE]){s.stasera=finestra(s);s.alto=culmine(s);}
-  const lontano=(a,b)=>{const [x,y,z,w]=[...a,...b].map(v=>v*RAD);return Math.acos(Math.min(1,Math.sin(y)*Math.sin(w)+Math.cos(y)*Math.cos(w)*Math.cos(x-z)))/RAD;};
-  idee=IDEE.filter(i=>i.stasera&&!soggetti.some(s=>s.sigla===i.sigla||(s.cielo&&lontano(s.cielo,i.cielo)<.7)))
+  idee=IDEE.filter(i=>i.stasera&&!soggetti.some(s=>s.sigla===i.sigla||(s.cielo&&distanza(s.cielo,i.cielo)<.7)))
     .sort((a,b)=>b.voto-a.voto||(b.stasera[1]-b.stasera[0])-(a.stasera[1]-a.stasera[0]));}
 
 function leggi(raw){
@@ -221,6 +247,26 @@ function mappa(){
     g.addEventListener('click',vai);g.addEventListener('keydown',e=>{if(e.key==='Enter')vai();});s.punto=g;r.append(g);}
   $('#cielo').append(r);const sc=$('#cielo');sc.scrollLeft=(sc.scrollWidth-sc.clientWidth)/2;
   $('#nota').textContent=stato.idee?'Al centro il cielo di stanotte, con i soggetti che non hai ancora fotografato.':"Al centro il cielo di stanotte. L'anello mostra quanto manca all'obiettivo; i soggetti spenti stanotte restano bassi.";}
+function disegnaLuna(f,r){ // la parte in luce, come si vede da qui
+  const g=svg('svg',{viewBox:'-51 -51 102 102',width:r,height:r,'aria-hidden':'true'}),x=50*Math.abs(1-2*f.luce),destra=f.cresce===(luogo.lat>=0);
+  g.append(svg('circle',{r:50,class:'luna-buia'}),svg('path',{class:'luna-chiara',transform:destra?'':'scale(-1 1)',d:`M0 -50A50 50 0 0 1 0 50A${x} 50 0 0 ${f.luce>.5?1:0} 0 -50Z`}));return g;}
+const nomeFase=f=>f.luce<.02?'Luna nuova':f.luce>.98?'Luna piena':`Luna ${f.cresce?'crescente':'calante'}, illuminata ${(n=>/^(1|11|8|8\d)$/.test(n)?`all'${n}`:`al ${n}`)(Math.round(f.luce*100))}%`;
+function stanotte(){
+  const adesso=Date.now(),notti=Array.from({length:30},(_,i)=>serata(adesso+i*864e5)),n=notti[0],d=$('#stanotte'),b=n.buio,l=n.libera;
+  const ultimo=b[b.length-1],finePrima=l.length&&l[0]===b[0]&&l[l.length-1]!==ultimo,poi=l.length&&l[l.length-1]===ultimo&&l[0]!==b[0];
+  let titolo,testo;
+  if(n.voto==='Niente buio'){titolo='Stanotte non fa buio del tutto';testo='In questo posto e in questo periodo il Sole resta troppo vicino all\'orizzonte.';}
+  else if(n.voto==='Ottima'){titolo='Ottima serata per fotografare';testo=(l.length===b.length?'Niente Luna per tutta la notte buia':n.luce<=.2?'La Luna è sottile e disturba poco':'La Luna resta quasi sempre sotto l\'orizzonte')+`, dalle ${orario(b[0])} alle ${orario(ultimo)}. Va bene qualsiasi soggetto.`;}
+  else if(n.voto==='Buona'){titolo=finePrima?`Buona serata fino alle ${orario(l[l.length-1])}`:`Buona serata dalle ${orario(l[0])}`;
+    testo=finePrima?'Poi sorge la Luna. Comincia da galassie e ammassi, e dopo passa alle nebulose col filtro Duo-Band.':poi?'Prima c\'è la Luna. Comincia dalle nebulose col filtro Duo-Band, poi passa a galassie e ammassi.':`Cielo senza Luna fino alle ${orario(l[l.length-1])}: in quelle ore vanno bene galassie e ammassi.`;}
+  else{titolo='Serata con molta Luna';testo='La Luna schiarisce il cielo per quasi tutta la notte. Punta sulle nebulose col filtro Duo-Band e lascia galassie e ammassi a un\'altra sera.';}
+  if(n.voto!=='Ottima'){const o=notti.find(x=>x.voto==='Ottima');if(o)testo+=` Prossima serata ottima: ${o.giorno.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}.`;}
+  const tx=el('div');tx.append(el('h2','',titolo),el('p','',testo),el('p','nota',`${nomeFase(n)}. Il giudizio guarda solo la Luna, non le nuvole.`));
+  const su=el('div','serata');su.append(disegnaLuna(n,92),tx);
+  const ol=el('ol','notti');ol.setAttribute('aria-label','Le prossime 14 notti');
+  notti.slice(0,14).forEach((x,i)=>{const li=el('li',x.voto==='Ottima'?'ottima':'');li.append(el('span','quando',i?x.giorno.toLocaleDateString('it-IT',{weekday:'short',day:'numeric'}):'stanotte'),disegnaLuna(x,34),el('strong','',x.voto),el('span','quanto',x.libera.length?ore(x.libera.length*600):'0h'));
+    li.title=nomeFase(x);ol.append(li);});
+  const sc=el('div','scorri');sc.append(ol);d.replaceChildren(su,sc,el('p','nota','Sotto ogni notte, le ore di buio senza Luna.'));}
 function dove(testo){
   const d=$('#dove');d.replaceChildren(el('span','',testo||(luogo===ABITUALE?'Orari e gradi calcolati per la posizione abituale.':`Orari e gradi calcolati per la tua posizione, presa il ${new Date(luogo.t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}.`)));
   const b=(t,fa)=>{const e=el('button','',t);e.type='button';e.onclick=fa;d.append(e);};
@@ -232,7 +278,7 @@ function trova(chiesto){ // la posizione resta in questo browser
   navigator.geolocation.getCurrentPosition(p=>{luogo={lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2),t:Date.now()};
     try{localStorage.setItem('luogo',JSON.stringify(luogo));}catch{}tutto();},
     e=>{if(chiesto)dove(e.code===1?'Il browser non ha il permesso di leggere la posizione: attivalo dalle impostazioni del sito.':'Posizione non trovata. Riprova.');},{timeout:15000,maximumAge:6e5});}
-function tutto(){calcola();mappa();dove();filtri();elenco();}
+function tutto(){calcola();stanotte();mappa();dove();filtri();elenco();}
 
 const libero=()=>!stato.tipo&&!stato.stasera&&!stato.daFinire&&!stato.idee&&!stato.cerca;
 function filtri(){
