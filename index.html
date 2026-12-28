@@ -48,7 +48,7 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <label class="text-light">Target:</label>
           <select id="targetFilter" class="form-select form-select-sm bg-dark text-light" style="min-width:180px"></select>
-          <span id="lastUpdated" class="badge text-bg-dark border">Ultima notte di scatto: —</span>
+          <span id="lastUpdated" class="badge text-bg-dark border text-wrap text-start">Ultima notte di scatto: —</span>
           <button id="btnRefresh" class="btn btn-sm btn-outline-light">Aggiorna</button>
         </div>
       </div>
@@ -83,6 +83,7 @@
               <h3 class="card-title h5 mb-0 target-name"></h3>
               <span class="badge rounded-pill text-bg-secondary target-total">—</span>
             </div>
+            <div class="small muted target-night"></div>
             <div class="chart-wrap"><canvas></canvas></div>
             <ul class="list-inline d-flex flex-column gap-2 combos"></ul>
           </div>
@@ -102,7 +103,7 @@
         const dates=[]; const targets=[];
         for(const [name,node] of Object.entries(raw)){
           if(!node || typeof node!=="object") continue;
-          const combos=[];
+          const combos=[]; let lastNight;
           for(const [key,val] of Object.entries(node)){
             if(!val || typeof val!=="object") continue;
             let exp=0,gain=0,filter="";
@@ -115,12 +116,12 @@
             const frames=Number(val.frames||0);
             let integ=Number(val.integration_seconds||val.integration_s||val.integration||0);
             if(!integ&&exp&&frames) integ=exp*frames;
-            if(val.last_updated) dates.push(val.last_updated);
+            if(val.last_updated){dates.push(val.last_updated);if(!lastNight||val.last_updated>lastNight) lastNight=val.last_updated;}
             if(frames>0||integ>0) combos.push({exp,gain,filter,frames,integration_s:integ});
           }
           const total_frames=combos.reduce((a,c)=>a+c.frames,0);
           const total_integration_s=combos.reduce((a,c)=>a+c.integration_s,0);
-          if(combos.length) targets.push({name,combos,total_frames,total_integration_s});
+          if(combos.length) targets.push({name,combos,total_frames,total_integration_s,lastNight});
         }
         const lastUpdated=dates.sort().pop();
         return {lastUpdated,targets};
@@ -131,6 +132,8 @@
         const node=tpl.content.cloneNode(true);
         qs('.target-name',node).textContent=t.name;
         qs('.target-total',node).textContent=`${formatNumber(t.total_frames)} fr · ${humanDuration(t.total_integration_s)}`;
+
+        qs('.target-night',node).textContent=t.lastNight?`Ultima notte di scatto: ${formatDay(t.lastNight)}`:'';
 
         const ul=qs('.combos',node);
         for(const c of t.combos.sort((a,b)=> (a.exp-b.exp) || (a.gain-b.gain) || ((a.filter||"").localeCompare(b.filter||"")))){
@@ -155,10 +158,16 @@
         return await res.json();
       }
 
-      function updateLastUpdated(ts){const el=qs('#lastUpdated');if(!ts){el.textContent='Ultima notte di scatto: —';return;}try{if(/^\d{4}-\d{2}-\d{2}$/.test(ts)){const [y,m,d]=ts.split('-').map(Number);const date=new Date(y,m-1,d);el.textContent=`Ultima notte di scatto: ${date.toLocaleDateString('it-IT')}`;}else{const d=new Date(ts);el.textContent=`Ultima notte di scatto: ${d.toLocaleString('it-IT')}`;}}catch{el.textContent=`Ultima notte di scatto: ${ts}`;}}
+      function formatDay(d){const [y,m,g]=d.split('-').map(Number);return new Date(y,m-1,g).toLocaleDateString('it-IT');}
+      function updateLastUpdated(day,targets=[]){
+        const el=qs('#lastUpdated');
+        if(!day){el.textContent='Ultima notte di scatto: —';return;}
+        const names=targets.filter(t=>t.lastNight===day).map(t=>t.name.split(' - ')[0]);
+        el.textContent=`Ultima notte di scatto: ${formatDay(day)} (${names.join(', ')})`;
+      }
 
       function render({lastUpdated,targets}){
-        updateLastUpdated(lastUpdated);
+        updateLastUpdated(lastUpdated,targets);
         const cards=qs('#cards');cards.innerHTML='';
         const select=qs('#targetFilter');
         if(!targets.length){qs('#emptyState').classList.remove('d-none');select.innerHTML='<option value="">Tutti</option>';qs('#sumFrames').textContent='0';qs('#sumIntegration').textContent='0m';return;}
