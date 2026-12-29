@@ -9,15 +9,17 @@
       }
     },
     "EXP_60_GAIN_60_Duo-Band": {
-      "frames": 289,
-      "integration_seconds": 17340,
-      "last_updated": "2025-11-28",
+      "frames": 382,
+      "integration_seconds": 22920,
+      "last_updated": "2026-01-20",
       "per_notte": {
         "2025-03-30": 49,
         "2025-04-03": 60,
         "2025-04-04": 50,
         "2025-11-18": 60,
-        "2025-11-28": 70
+        "2025-11-28": 70,
+        "2026-01-17": 60,
+        "2026-01-20": 33
       }
     },
     "_info": {
@@ -31,7 +33,9 @@
         "2025-04-04",
         "2025-11-18",
         "2025-11-28",
-        "2025-12-12"
+        "2025-12-12",
+        "2026-01-17",
+        "2026-01-20"
       ],
       "cielo": [
         85.25,
@@ -235,10 +239,18 @@
     }
   },
   "C 50 - Nebulosa Rosetta": {
+    "EXP_60_GAIN_60_Astro": {
+      "frames": 1,
+      "integration_seconds": 60,
+      "last_updated": "2026-01-17",
+      "per_notte": {
+        "2026-01-17": 1
+      }
+    },
     "EXP_60_GAIN_60_Duo-Band": {
-      "frames": 391,
-      "integration_seconds": 23460,
-      "last_updated": "2025-12-20",
+      "frames": 535,
+      "integration_seconds": 32100,
+      "last_updated": "2026-04-08",
       "per_notte": {
         "2025-04-04": 40,
         "2025-04-05": 60,
@@ -246,7 +258,9 @@
         "2025-04-07": 84,
         "2025-04-08": 40,
         "2025-04-10": 47,
-        "2025-12-20": 60
+        "2025-12-20": 60,
+        "2026-01-17": 90,
+        "2026-04-08": 54
       }
     },
     "_info": {
@@ -261,11 +275,13 @@
         "2025-04-07",
         "2025-04-08",
         "2025-04-10",
-        "2025-12-20"
+        "2025-12-20",
+        "2026-01-17",
+        "2026-04-08"
       ],
       "cielo": [
-        97.99,
-        4.93
+        97.98,
+        4.94
       ]
     }
   },
@@ -311,13 +327,14 @@
   },
   "IC 1805 - Nebulosa Cuore": {
     "EXP_60_GAIN_60_Duo-Band": {
-      "frames": 181,
-      "integration_seconds": 10860,
-      "last_updated": "2025-12-20",
+      "frames": 296,
+      "integration_seconds": 17760,
+      "last_updated": "2026-08-13",
       "per_notte": {
         "2025-08-04": 61,
         "2025-11-28": 60,
-        "2025-12-20": 60
+        "2025-12-20": 60,
+        "2026-08-13": 115
       }
     },
     "EXP_90_GAIN_60_Duo-Band": {
@@ -337,11 +354,37 @@
         "2025-08-04",
         "2025-09-20",
         "2025-11-28",
-        "2025-12-20"
+        "2025-12-20",
+        "2026-08-13"
       ],
       "cielo": [
         38.36,
         61.46
+      ]
+    }
+  },
+  "IC 1848 - Nebulosa Anima": {
+    "EXP_60_GAIN_60_Duo-Band": {
+      "frames": 128,
+      "integration_seconds": 7680,
+      "last_updated": "2026-01-20",
+      "per_notte": {
+        "2026-01-17": 62,
+        "2026-01-20": 66
+      }
+    },
+    "_info": {
+      "sigla": "IC 1848",
+      "nome": "Nebulosa Anima",
+      "tipo": "Nebulose",
+      "obiettivo_ore": 10,
+      "notti": [
+        "2026-01-17",
+        "2026-01-20"
+      ],
+      "cielo": [
+        42.78,
+        60.41
       ]
     }
   },
@@ -370,15 +413,16 @@
   },
   "IC 443 - Nebulosa Medusa": {
     "EXP_60_GAIN_60_Duo-Band": {
-      "frames": 254,
-      "integration_seconds": 15240,
-      "last_updated": "2025-12-13",
+      "frames": 316,
+      "integration_seconds": 18960,
+      "last_updated": "2026-01-20",
       "per_notte": {
         "2025-04-02": 35,
         "2025-04-05": 21,
         "2025-04-06": 38,
         "2025-12-12": 70,
-        "2025-12-13": 90
+        "2025-12-13": 90,
+        "2026-01-20": 62
       }
     },
     "_info": {
@@ -391,7 +435,8 @@
         "2025-04-05",
         "2025-04-06",
         "2025-12-12",
-        "2025-12-13"
+        "2025-12-13",
+        "2026-01-20"
       ],
       "cielo": [
         94.54,
@@ -455,16 +500,19 @@
       }
     },
     "EXP_60_GAIN_60_Astro": {
-      "frames": 352,
-      "integration_seconds": 21120,
-      "last_updated": "2025-05-14",
+      "frames": 586,
+      "integration_seconds": 35160,
+      "last_updated": "2026-08-13",
       "per_notte": {
         "2025-04-04": 45,
         "2025-04-05": 53,
         "2025-04-11": 75,
         "2025-04-30": 60,
         "2025-05-01": 60,
-        "2025-05-14": 59
+        "2025-05-14": 59,
+        "2026-04-23": 63,
+        "2026-05-22": 150,
+        "2026-08-13": 21
       }
     },
     "EXP_60_GAIN_60_Duo-Band": {
@@ -505,7 +553,10 @@
         "2025-05-25",
         "2025-05-30",
         "2025-06-06",
-        "2025-06-19"
+        "2025-06-19",
+        "2026-04-23",
+        "2026-05-22",
+        "2026-08-13"
       ],
       "cielo": [
         211.0,
@@ -920,12 +971,13 @@
       }
     },
     "EXP_60_GAIN_60_Astro": {
-      "frames": 60,
-      "integration_seconds": 3600,
-      "last_updated": "2025-05-24",
+      "frames": 112,
+      "integration_seconds": 6720,
+      "last_updated": "2026-04-09",
       "per_notte": {
         "2025-04-05": 12,
-        "2025-05-24": 48
+        "2025-05-24": 48,
+        "2026-04-09": 52
       }
     },
     "EXP_90_GAIN_60_Astro": {
@@ -961,7 +1013,8 @@
         "2025-05-21",
         "2025-05-24",
         "2025-05-26",
-        "2025-06-13"
+        "2025-06-13",
+        "2026-04-09"
       ],
       "cielo": [
         202.56,
@@ -971,11 +1024,12 @@
   },
   "M 63 - Galassia Girasole": {
     "EXP_60_GAIN_60_Astro": {
-      "frames": 60,
-      "integration_seconds": 3600,
-      "last_updated": "2025-04-02",
+      "frames": 111,
+      "integration_seconds": 6660,
+      "last_updated": "2026-04-08",
       "per_notte": {
-        "2025-04-02": 60
+        "2025-04-02": 60,
+        "2026-04-08": 51
       }
     },
     "EXP_90_GAIN_60_Astro": {
@@ -993,7 +1047,8 @@
       "obiettivo_ore": 10,
       "notti": [
         "2025-04-02",
-        "2025-06-03"
+        "2025-06-03",
+        "2026-04-08"
       ],
       "cielo": [
         199.01,
@@ -1026,13 +1081,14 @@
   },
   "M 66 - Tripletto del Leone": {
     "EXP_60_GAIN_60_Astro": {
-      "frames": 168,
-      "integration_seconds": 10080,
-      "last_updated": "2025-05-01",
+      "frames": 336,
+      "integration_seconds": 20160,
+      "last_updated": "2026-05-20",
       "per_notte": {
         "2025-03-30": 55,
         "2025-04-30": 61,
-        "2025-05-01": 52
+        "2025-05-01": 52,
+        "2026-05-20": 168
       }
     },
     "_info": {
@@ -1043,7 +1099,8 @@
       "notti": [
         "2025-03-30",
         "2025-04-30",
-        "2025-05-01"
+        "2025-05-01",
+        "2026-05-20"
       ],
       "cielo": [
         170.1,
@@ -1104,11 +1161,14 @@
       }
     },
     "EXP_60_GAIN_60_Astro": {
-      "frames": 150,
-      "integration_seconds": 9000,
-      "last_updated": "2025-04-10",
+      "frames": 437,
+      "integration_seconds": 26220,
+      "last_updated": "2026-08-12",
       "per_notte": {
-        "2025-04-10": 150
+        "2025-04-10": 150,
+        "2026-04-07": 100,
+        "2026-04-09": 60,
+        "2026-08-12": 127
       }
     },
     "EXP_60_GAIN_60_Duo-Band": {
@@ -1117,6 +1177,14 @@
       "last_updated": "2025-04-11",
       "per_notte": {
         "2025-04-11": 61
+      }
+    },
+    "EXP_60_GAIN_60_NoFilter": {
+      "frames": 3,
+      "integration_seconds": 180,
+      "last_updated": "2026-04-07",
+      "per_notte": {
+        "2026-04-07": 3
       }
     },
     "_info": {
@@ -1129,11 +1197,96 @@
         "2025-04-05",
         "2025-04-10",
         "2025-04-11",
-        "2025-06-07"
+        "2025-06-07",
+        "2026-04-07",
+        "2026-04-09",
+        "2026-08-12"
       ],
       "cielo": [
         148.86,
         69.08
+      ]
+    }
+  },
+  "M 86 - Catena di Markarian, galassie": {
+    "EXP_60_GAIN_40_Astro": {
+      "frames": 38,
+      "integration_seconds": 2280,
+      "last_updated": "2026-05-16",
+      "per_notte": {
+        "2026-05-16": 38
+      }
+    },
+    "EXP_60_GAIN_60_Astro": {
+      "frames": 164,
+      "integration_seconds": 9840,
+      "last_updated": "2026-04-23",
+      "per_notte": {
+        "2026-04-07": 61,
+        "2026-04-08": 71,
+        "2026-04-23": 32
+      }
+    },
+    "_info": {
+      "sigla": "M 86",
+      "nome": "Catena di Markarian, galassie",
+      "tipo": "Galassie",
+      "obiettivo_ore": 10,
+      "notti": [
+        "2026-04-07",
+        "2026-04-08",
+        "2026-04-23",
+        "2026-05-16"
+      ],
+      "cielo": [
+        186.75,
+        13.3
+      ]
+    }
+  },
+  "M 97 - Nebulosa Gufo": {
+    "EXP_60_GAIN_40_Astro": {
+      "frames": 127,
+      "integration_seconds": 7620,
+      "last_updated": "2026-05-16",
+      "per_notte": {
+        "2026-05-16": 127
+      }
+    },
+    "_info": {
+      "sigla": "M 97",
+      "nome": "Nebulosa Gufo",
+      "tipo": "Nebulose",
+      "obiettivo_ore": 10,
+      "notti": [
+        "2026-05-16"
+      ],
+      "cielo": [
+        168.7,
+        55.02
+      ]
+    }
+  },
+  "NGC 1499 - Nebulosa California": {
+    "EXP_60_GAIN_60_Duo-Band": {
+      "frames": 61,
+      "integration_seconds": 3660,
+      "last_updated": "2026-01-20",
+      "per_notte": {
+        "2026-01-20": 61
+      }
+    },
+    "_info": {
+      "sigla": "NGC 1499",
+      "nome": "Nebulosa California",
+      "tipo": "Nebulose",
+      "obiettivo_ore": 10,
+      "notti": [
+        "2026-01-20"
+      ],
+      "cielo": [
+        60.83,
+        36.42
       ]
     }
   },
@@ -1159,6 +1312,29 @@
       "cielo": [
         13.17,
         56.56
+      ]
+    }
+  },
+  "NGC 4631 - Galassia Balena": {
+    "EXP_60_GAIN_60_Astro": {
+      "frames": 60,
+      "integration_seconds": 3600,
+      "last_updated": "2026-04-09",
+      "per_notte": {
+        "2026-04-09": 60
+      }
+    },
+    "_info": {
+      "sigla": "NGC 4631",
+      "nome": "Galassia Balena",
+      "tipo": "Galassie",
+      "obiettivo_ore": 10,
+      "notti": [
+        "2026-04-09"
+      ],
+      "cielo": [
+        190.54,
+        32.54
       ]
     }
   },
